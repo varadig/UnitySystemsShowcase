@@ -15,9 +15,10 @@ and self-explanatory.
 | `Assets/Showcase/Scripts/Binding` | `Showcase.Binding` | Pure C#, `noEngineReferences: true`. Never add `UnityEngine` here. |
 | `Assets/Showcase/Scripts/Binding.UGUI` | `Showcase.Binding.UGUI` | uGUI adapters, `BindableView<T>`. |
 | `Assets/Showcase/Scripts/CameraControl` | `Showcase.CameraControl` | `CameraMath`, `PanZoomController` (pure), `PanZoomCamera` (thin MonoBehaviour). |
+| `Assets/Showcase/Scripts/UI` | `Showcase.UI` | Dynamic UI: `UiService` (floating, screens, overlays), pure `UiStack<T>` / `UiVisibilityPolicy` / `UiClosePolicy` / `FloatingProjection`, `UiCatalog` + validator. No VContainer. |
 | `Assets/Showcase/Scripts/Production` | `Showcase.Production` | Config SO, validator, `Wallet`, `ProductionBuilding`, view-model. |
 | `Assets/Showcase/Scripts/DebugTools` | `Showcase.DebugTools` | Registry, attribute, IMGUI menu. Dev-only code behind `#if DEVELOPMENT_BUILD \|\| UNITY_EDITOR`. |
-| `Assets/Showcase/Scripts/Demo` | `Showcase.Demo` | Composition layer: VContainer scopes, installers, entry points, views (`Ui/`, `Visuals/`), cheats, board. |
+| `Assets/Showcase/Scripts/Demo` | `Showcase.Demo` | Composition layer: VContainer scopes, installers (incl. `UiInstaller`), entry points, UI view-models and views (`Ui/`), visuals, cheats, board. |
 | `Assets/Showcase/Editor` | `Showcase.Editor` | Config inspector, `DemoSceneBuilder`, `ReadmeScreenshot`. |
 | `Assets/Showcase/Tests/EditMode` | `Showcase.Tests.EditMode` | Pure logic + composition tests. |
 | `Assets/Showcase/Tests/PlayMode` | `Showcase.Tests.PlayMode` | Scene smoke tests. |
@@ -29,6 +30,7 @@ and self-explanatory.
   `[Inject]`, no statics/singletons.
 - **Logic lives in plain C# classes** driven by `Tick(deltaTime)`; MonoBehaviours only adapt.
   New logic gets EditMode tests.
+- **UI is created from the catalog.** Ask `UiService` for floating, screen or overlay UI by view-model; never place panels in the scene or reference prefabs from game code. New UI = view-model + `BindableView` + prefab in `DemoSceneBuilder` + catalog entry.
 - **Views have no game logic.** They bind to view-model observables and signals through
   `UGuiBindings` and put every subscription into the `DisposeBag`. Data never flows through
   `Update`; only pure animation (bounce, bob, floating text) may use it.
@@ -70,7 +72,7 @@ $unity = "C:\Program Files\Unity\Hub\Editor\6000.3.10f1\Editor\Unity.exe"
 & $unity -batchmode -projectPath . -executeMethod Showcase.Editor.ReadmeScreenshot.Capture
 ```
 
-The screenshot tool enters Play mode, writes `docs/screenshot.png` and `docs/screenshot-panel.png`,
+The screenshot tool enters Play mode, writes `docs/screenshot.png`, `docs/screenshot-panel.png` and `docs/screenshot-modal.png`,
 and exits the editor itself: no `-quit`, no `-nographics`. Batch mode fails if the project is
 open in an editor; starting Unity Hub may reopen the last project automatically.
 The editor log contains an internal `SearchDatabase` `ArgumentOutOfRangeException` on startup; it
@@ -78,7 +80,7 @@ is harmless.
 
 ## Definition of done
 
-1. EditMode and PlayMode suites pass in batch mode (currently 49 + 5).
+1. EditMode and PlayMode suites pass in batch mode (currently 85 + 15).
 2. No new compiler warnings from `Showcase.*` assemblies.
 3. If the scene, UI or visuals changed: scene rebuilt, screenshots regenerated and looked at.
 4. README updated when a system, lifetime, hotkey or test count changes.
