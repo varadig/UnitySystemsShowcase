@@ -6,8 +6,8 @@ using UnityEngine;
 namespace Showcase.DebugTools
 {
     /// <summary>
-    /// In-game cheat menu (IMGUI, so it needs no prefab or canvas). Created automatically in
-    /// editor and development builds; the whole file is compiled out of release builds.
+    /// In-game cheat menu (IMGUI, so it needs no prefab or canvas). The whole file is compiled
+    /// out of release builds. It knows nothing about DI: whoever creates it hands it a registry.
     /// Toggle with the backquote key, F1 or a three-finger tap.
     /// </summary>
     public sealed class DebugMenu : MonoBehaviour
@@ -15,44 +15,38 @@ namespace Showcase.DebugTools
         private static readonly KeyCode[] ToggleKeys = { KeyCode.BackQuote, KeyCode.F1 };
 
         private readonly List<KeyCode> _hotkeys = new List<KeyCode>();
+        private DebugCommandRegistry _commands;
         private Vector2 _scroll;
         private bool _visible;
         private string _lastExecuted;
 
-        /// <summary>Global registry the game registers its cheats into.</summary>
-        public static DebugCommandRegistry Commands { get; private set; } = new DebugCommandRegistry();
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        public void Initialize(DebugCommandRegistry commands)
         {
-            // Survives "Enter Play Mode without domain reload".
-            Commands = new DebugCommandRegistry();
-        }
+            if (_commands != null)
+                _commands.Changed -= CacheHotkeys;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        private static void CreateInstance()
-        {
-            var host = new GameObject(nameof(DebugMenu));
-            DontDestroyOnLoad(host);
-            host.AddComponent<DebugMenu>();
-        }
-
-        private void OnEnable()
-        {
-            Commands.Changed += CacheHotkeys;
+            _commands = commands;
+            _commands.Changed += CacheHotkeys;
             CacheHotkeys();
         }
 
-        private void OnDisable() => Commands.Changed -= CacheHotkeys;
+        private void OnDestroy()
+        {
+            if (_commands != null)
+                _commands.Changed -= CacheHotkeys;
+        }
 
         private void CacheHotkeys()
         {
             _hotkeys.Clear();
-            _hotkeys.AddRange(Commands.Hotkeys);
+            _hotkeys.AddRange(_commands.Hotkeys);
         }
 
         private void Update()
         {
+            if (_commands == null)
+                return;
+
             if (ToggleKeys.Any(Input.GetKeyDown) || ThreeFingerTap())
                 _visible = !_visible;
 
@@ -60,7 +54,7 @@ namespace Showcase.DebugTools
             for (var i = 0; i < _hotkeys.Count; i++)
             {
                 var key = _hotkeys[i];
-                if (Input.GetKeyDown(key) && Commands.TryExecuteHotkey(key))
+                if (Input.GetKeyDown(key) && _commands.TryExecuteHotkey(key))
                     _lastExecuted = key.ToString();
             }
         }
@@ -70,7 +64,7 @@ namespace Showcase.DebugTools
 
         private void OnGUI()
         {
-            if (!_visible)
+            if (!_visible || _commands == null)
                 return;
 
             var scale = Mathf.Max(1f, Screen.dpi / 160f);
@@ -80,7 +74,7 @@ namespace Showcase.DebugTools
             GUILayout.BeginArea(area, "Debug Menu", GUI.skin.window);
             _scroll = GUILayout.BeginScrollView(_scroll);
 
-            foreach (var group in Commands.Commands.GroupBy(command => command.Category))
+            foreach (var group in _commands.Commands.GroupBy(command => command.Category))
             {
                 GUILayout.Label(group.Key, GUI.skin.box);
                 foreach (var command in group)

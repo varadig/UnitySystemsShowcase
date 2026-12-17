@@ -5,33 +5,24 @@ namespace Showcase.CameraControl
     /// <summary>
     /// Applies <see cref="PanZoomController"/> to an orthographic camera. All gesture logic lives
     /// in the controller; this component only moves the transform and sets the ortho size.
+    /// Inactive until <see cref="Initialize"/> is called (by the scene's composition root).
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public sealed class PanZoomCamera : MonoBehaviour
     {
-        [SerializeField] private CameraRigConfig config;
-        [SerializeField] private Rect worldBounds = new Rect(-10f, -10f, 20f, 20f);
-
         private Camera _camera;
+        private CameraRigConfig _config;
         private PanZoomController _controller;
         private IPointerInput _input;
 
         public PanZoomController Controller => _controller;
 
-        /// <summary>Lets tests or alternative input backends replace the default legacy input.</summary>
-        public void SetInput(IPointerInput input) => _input = input;
-
-        public void SetWorldBounds(Rect bounds)
-        {
-            worldBounds = bounds;
-            _controller?.SetWorldBounds(bounds);
-        }
-
-        private void Awake()
+        public void Initialize(CameraRigConfig config, IPointerInput input, Rect worldBounds)
         {
             _camera = GetComponent<Camera>();
             _camera.orthographic = true;
-            _input ??= new LegacyPointerInput();
+            _config = config;
+            _input = input;
 
             var settings = config != null ? config.Settings : PanZoomSettings.Default;
             _controller = new PanZoomController(settings, worldBounds, transform.position, _camera.orthographicSize);
@@ -39,10 +30,12 @@ namespace Showcase.CameraControl
 
         private void LateUpdate()
         {
+            if (_controller == null)
+                return;
 #if UNITY_EDITOR
             // Live-tune the config asset in play mode.
-            if (config != null)
-                _controller.SetSettings(config.Settings);
+            if (_config != null)
+                _controller.SetSettings(_config.Settings);
 #endif
             _controller.Tick(_input.Read(), new Vector2(Screen.width, Screen.height), Time.unscaledDeltaTime);
 
@@ -53,8 +46,10 @@ namespace Showcase.CameraControl
 
         private void OnDrawGizmosSelected()
         {
+            if (_controller == null)
+                return;
             Gizmos.color = Color.cyan;
-            Gizmos.DrawWireCube(worldBounds.center, worldBounds.size);
+            Gizmos.DrawWireCube(_controller.WorldBounds.center, _controller.WorldBounds.size);
         }
     }
 }

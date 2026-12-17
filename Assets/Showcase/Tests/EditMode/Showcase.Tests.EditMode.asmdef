@@ -7,7 +7,9 @@
         "Showcase.Binding",
         "Showcase.CameraControl",
         "Showcase.Production",
-        "Showcase.DebugTools"
+        "Showcase.DebugTools",
+        "Showcase.Demo",
+        "VContainer"
     ],
     "includePlatforms": [
         "Editor"

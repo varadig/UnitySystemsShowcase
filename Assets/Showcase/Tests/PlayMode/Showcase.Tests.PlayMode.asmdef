@@ -8,7 +8,9 @@
         "Showcase.Binding.UGUI",
         "Showcase.Demo",
         "Showcase.DebugTools",
-        "Unity.ugui"
+        "Unity.ugui",
+        "Showcase.Production",
+        "VContainer"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

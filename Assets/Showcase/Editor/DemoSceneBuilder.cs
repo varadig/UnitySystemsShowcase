@@ -1,3 +1,4 @@
+using System.Linq;
 using Showcase.CameraControl;
 using Showcase.Demo;
 using Showcase.Production;
@@ -6,18 +7,21 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using VContainer.Unity;
 
 namespace Showcase.Editor
 {
     /// <summary>
-    /// Builds the demo scene and its config assets from code, so the committed scene is
-    /// reproducible and reviewable. Run from the menu or in batch mode:
+    /// Builds the demo scene, its config assets and the VContainer root scope from code, so the
+    /// committed scene is reproducible and reviewable. Run from the menu or in batch mode:
     /// <c>Unity -batchmode -quit -projectPath . -executeMethod Showcase.Editor.DemoSceneBuilder.Build</c>
     /// </summary>
     public static class DemoSceneBuilder
     {
         private const string ConfigFolder = "Assets/Showcase/Config";
         private const string ScenePath = "Assets/Showcase/Scenes/Demo.unity";
+        private const string RootScopePrefabPath = "Assets/Showcase/Prefabs/ProjectLifetimeScope.prefab";
+        private const string VContainerSettingsPath = "Assets/Showcase/Config/VContainerSettings.asset";
 
         private static Font _font;
 
@@ -29,8 +33,10 @@ namespace Showcase.Editor
             // NewScene unloads unreferenced assets, so create the scene before touching the configs.
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            var buildingConfig = LoadOrCreate<ProductionBuildingConfig>($"{ConfigFolder}/BakeryConfig.asset");
+            var bakeryConfig = LoadOrCreate<ProductionBuildingConfig>($"{ConfigFolder}/BakeryConfig.asset");
+            var millConfig = LoadOrCreate<ProductionBuildingConfig>($"{ConfigFolder}/MillConfig.asset", ConfigureMill);
             var cameraConfig = LoadOrCreate<CameraRigConfig>($"{ConfigFolder}/CameraRigConfig.asset");
+            CreateRootScope(cameraConfig);
 
             var cameraObject = new GameObject("Main Camera", typeof(Camera), typeof(PanZoomCamera));
             cameraObject.tag = "MainCamera";
@@ -40,8 +46,6 @@ namespace Showcase.Editor
             camera.orthographicSize = 5f;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.16f, 0.2f, 0.26f);
-            var panZoom = cameraObject.GetComponent<PanZoomCamera>();
-            SetField(panZoom, "config", cameraConfig);
 
             var board = new GameObject("Board", typeof(IsometricBoard)).GetComponent<IsometricBoard>();
 
@@ -49,15 +53,20 @@ namespace Showcase.Editor
 
             var canvas = CreateCanvas();
             var walletView = CreateWalletView(canvas);
-            var panelView = CreateBuildingPanel(canvas);
+            var millPanel = CreateBuildingPanel(canvas, "MillPanel", 30f + PanelHeight + 20f, millConfig.Tint);
+            var bakeryPanel = CreateBuildingPanel(canvas, "BakeryPanel", 30f, bakeryConfig.Tint);
             CreateHint(canvas);
 
-            var bootstrap = new GameObject("DemoBootstrap", typeof(DemoBootstrap)).GetComponent<DemoBootstrap>();
-            SetField(bootstrap, "buildingConfig", buildingConfig);
-            SetField(bootstrap, "board", board);
-            SetField(bootstrap, "panZoomCamera", panZoom);
-            SetField(bootstrap, "buildingPanel", panelView);
-            SetField(bootstrap, "walletView", walletView);
+            var sceneScope = new GameObject("DemoSceneScope", typeof(DemoSceneScope)).GetComponent<DemoSceneScope>();
+            var serialized = new SerializedObject(sceneScope);
+            serialized.FindProperty("board").objectReferenceValue = board;
+            serialized.FindProperty("panZoomCamera").objectReferenceValue = cameraObject.GetComponent<PanZoomCamera>();
+            serialized.FindProperty("walletView").objectReferenceValue = walletView;
+            var buildings = serialized.FindProperty("buildings");
+            buildings.arraySize = 2;
+            SetSlot(buildings.GetArrayElementAtIndex(0), bakeryConfig, new Vector2Int(5, 5), bakeryPanel);
+            SetSlot(buildings.GetArrayElementAtIndex(1), millConfig, new Vector2Int(8, 3), millPanel);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
@@ -65,7 +74,57 @@ namespace Showcase.Editor
             Debug.Log($"Demo scene written to {ScenePath}");
         }
 
-        private static T LoadOrCreate<T>(string path) where T : ScriptableObject
+        private static void SetSlot(SerializedProperty slot, ProductionBuildingConfig config, Vector2Int tile, BuildingPanelView panel)
+        {
+            slot.FindPropertyRelative("config").objectReferenceValue = config;
+            slot.FindPropertyRelative("tile").vector2IntValue = tile;
+            slot.FindPropertyRelative("panel").objectReferenceValue = panel;
+        }
+
+        /// <summary>
+        /// Creates the root LifetimeScope prefab and registers it through a preloaded
+        /// VContainerSettings asset, which is how VContainer finds the project-wide parent scope.
+        /// </summary>
+        private static void CreateRootScope(CameraRigConfig cameraConfig)
+        {
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(RootScopePrefabPath));
+            var temp = new GameObject("ProjectLifetimeScope", typeof(ProjectLifetimeScope));
+            SetField(temp.GetComponent<ProjectLifetimeScope>(), "cameraConfig", cameraConfig);
+            var prefab = PrefabUtility.SaveAsPrefabAsset(temp, RootScopePrefabPath);
+            Object.DestroyImmediate(temp);
+
+            var settings = LoadOrCreate<VContainerSettings>(VContainerSettingsPath);
+            settings.RootLifetimeScope = prefab.GetComponent<ProjectLifetimeScope>();
+            EditorUtility.SetDirty(settings);
+
+            var preloaded = PlayerSettings.GetPreloadedAssets().Where(a => a != null && !(a is VContainerSettings)).ToList();
+            preloaded.Add(settings);
+            PlayerSettings.SetPreloadedAssets(preloaded.ToArray());
+        }
+
+        private static void ConfigureMill(ProductionBuildingConfig config)
+        {
+            var serialized = new SerializedObject(config);
+            serialized.FindProperty("displayName").stringValue = "Mill";
+            serialized.FindProperty("productName").stringValue = "Flour";
+            serialized.FindProperty("tint").colorValue = new Color(0.55f, 0.7f, 0.95f);
+            serialized.FindProperty("coinsPerUnit").intValue = 5;
+            var levels = serialized.FindProperty("levels");
+            levels.arraySize = 2;
+            SetLevel(levels.GetArrayElementAtIndex(0), 8f, 1, 4, 40);
+            SetLevel(levels.GetArrayElementAtIndex(1), 6f, 2, 8, 0);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetLevel(SerializedProperty level, float cycleSeconds, int output, int capacity, int upgradeCost)
+        {
+            level.FindPropertyRelative("cycleSeconds").floatValue = cycleSeconds;
+            level.FindPropertyRelative("outputPerCycle").intValue = output;
+            level.FindPropertyRelative("storageCapacity").intValue = capacity;
+            level.FindPropertyRelative("upgradeCost").intValue = upgradeCost;
+        }
+
+        private static T LoadOrCreate<T>(string path, System.Action<T> initialize = null) where T : ScriptableObject
         {
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);
             if (asset != null)
@@ -73,6 +132,7 @@ namespace Showcase.Editor
 
             asset = ScriptableObject.CreateInstance<T>();
             AssetDatabase.CreateAsset(asset, path);
+            initialize?.Invoke(asset);
             return asset;
         }
 
@@ -108,23 +168,25 @@ namespace Showcase.Editor
             return view;
         }
 
-        private static BuildingPanelView CreateBuildingPanel(RectTransform canvas)
+        private const float PanelHeight = 380f;
+
+        private static BuildingPanelView CreateBuildingPanel(RectTransform canvas, string name, float bottomOffset, Color accent)
         {
-            var panel = CreatePanel("BuildingPanel", canvas, new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(900f, 470f));
+            var panel = CreatePanel(name, canvas, new Vector2(0.5f, 0f), new Vector2(0f, bottomOffset), new Vector2(900f, PanelHeight));
             var layout = panel.gameObject.AddComponent<VerticalLayoutGroup>();
-            layout.padding = new RectOffset(40, 40, 30, 30);
-            layout.spacing = 16f;
+            layout.padding = new RectOffset(40, 40, 24, 24);
+            layout.spacing = 10f;
             layout.childControlHeight = layout.childControlWidth = true;
             layout.childForceExpandHeight = false;
 
-            var title = WithHeight(CreateText("Title", panel, 48, TextAnchor.MiddleLeft, Color.white), 60f);
-            var rate = WithHeight(CreateText("Rate", panel, 34, TextAnchor.MiddleLeft, new Color(0.8f, 0.85f, 0.9f)), 44f);
-            var fill = CreateProgressBar(panel);
-            var storage = WithHeight(CreateText("Storage", panel, 38, TextAnchor.MiddleLeft, Color.white), 50f);
+            var title = WithHeight(CreateText("Title", panel, 44, TextAnchor.MiddleLeft, Color.white), 54f);
+            var rate = WithHeight(CreateText("Rate", panel, 32, TextAnchor.MiddleLeft, new Color(0.8f, 0.85f, 0.9f)), 40f);
+            var fill = CreateProgressBar(panel, accent);
+            var storage = WithHeight(CreateText("Storage", panel, 36, TextAnchor.MiddleLeft, Color.white), 46f);
 
             var buttonRow = new GameObject("Buttons", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
             buttonRow.transform.SetParent(panel, false);
-            buttonRow.GetComponent<LayoutElement>().preferredHeight = 110f;
+            buttonRow.GetComponent<LayoutElement>().preferredHeight = 96f;
             var rowLayout = buttonRow.GetComponent<HorizontalLayoutGroup>();
             rowLayout.spacing = 24f;
             rowLayout.childControlHeight = rowLayout.childControlWidth = true;
@@ -143,12 +205,12 @@ namespace Showcase.Editor
             return view;
         }
 
-        private static Image CreateProgressBar(RectTransform parent)
+        private static Image CreateProgressBar(RectTransform parent, Color color)
         {
             var background = CreateImage("ProgressBar", parent, new Color(0f, 0f, 0f, 0.4f));
-            background.gameObject.AddComponent<LayoutElement>().preferredHeight = 36f;
+            background.gameObject.AddComponent<LayoutElement>().preferredHeight = 30f;
 
-            var fill = CreateImage("Fill", background.rectTransform, new Color(0.95f, 0.7f, 0.35f));
+            var fill = CreateImage("Fill", background.rectTransform, color);
             Stretch(fill.rectTransform);
             fill.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
             fill.type = Image.Type.Filled;

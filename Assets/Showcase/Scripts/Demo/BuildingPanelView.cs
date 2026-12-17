@@ -3,12 +3,14 @@ using Showcase.Binding.UGUI;
 using Showcase.Production;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 namespace Showcase.Demo
 {
     /// <summary>
     /// Pure view: wires serialized widgets to view-model properties. No game logic, no string
-    /// formatting, no Update loop; everything is pushed through bindings.
+    /// formatting, no Update loop; everything is pushed through bindings. The view-model is
+    /// Transient, so this view owns it and disposes it on destroy.
     /// </summary>
     public sealed class BuildingPanelView : BindableView<ProductionBuildingViewModel>
     {
@@ -20,6 +22,16 @@ namespace Showcase.Demo
         [SerializeField] private Button upgradeButton;
         [SerializeField] private Text upgradeLabel;
 
+        private ProductionBuildingViewModel _ownedViewModel;
+
+        [Inject]
+        public void Construct(ProductionBuildingViewModel viewModel)
+        {
+            _ownedViewModel?.Dispose();
+            _ownedViewModel = viewModel;
+            Bind(viewModel);
+        }
+
         protected override void OnBind(ProductionBuildingViewModel viewModel, DisposeBag bindings)
         {
             title.BindText(viewModel.Title).AddTo(bindings);
@@ -29,6 +41,13 @@ namespace Showcase.Demo
             upgradeLabel.BindText(viewModel.UpgradeLabel).AddTo(bindings);
             collectButton.BindCommand(viewModel.Collect).AddTo(bindings);
             upgradeButton.BindCommand(viewModel.Upgrade).AddTo(bindings);
+        }
+
+        protected override void OnDestroy()
+        {
+            base.OnDestroy();
+            _ownedViewModel?.Dispose();
+            _ownedViewModel = null;
         }
     }
 }

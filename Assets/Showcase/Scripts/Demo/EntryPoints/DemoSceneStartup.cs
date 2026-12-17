@@ -1,0 +1,48 @@
+using System.Collections.Generic;
+using Showcase.CameraControl;
+using UnityEngine;
+using VContainer.Unity;
+
+namespace Showcase.Demo
+{
+    /// <summary>
+    /// Scene start-up in one explicit order: board, camera, then a child scope per building.
+    /// A single entry point avoids relying on the dispatch order of several IStartables.
+    /// </summary>
+    public sealed class DemoSceneStartup : IStartable
+    {
+        // VContainer registers every LifetimeScope in its own container, so this is the scene scope.
+        private readonly LifetimeScope _scope;
+        private readonly IReadOnlyList<BuildingSlot> _buildings;
+        private readonly IsometricBoard _board;
+        private readonly PanZoomCamera _camera;
+        private readonly CameraRigConfig _cameraConfig;
+        private readonly IPointerInput _input;
+
+        public DemoSceneStartup(LifetimeScope scope, IReadOnlyList<BuildingSlot> buildings, IsometricBoard board,
+            PanZoomCamera camera, CameraRigConfig cameraConfig, IPointerInput input)
+        {
+            _scope = scope;
+            _buildings = buildings;
+            _board = board;
+            _camera = camera;
+            _cameraConfig = cameraConfig;
+            _input = input;
+        }
+
+        public void Start()
+        {
+            _board.Build();
+            _camera.Initialize(_cameraConfig, _input, _board.WorldBounds);
+
+            foreach (var slot in _buildings)
+            {
+                foreach (var error in slot.config.Validate())
+                    Debug.LogError($"[{slot.config.name}] {error}", slot.config);
+
+                _board.PlaceMarker(slot.config.DisplayName, slot.tile.x, slot.tile.y, slot.config.Tint);
+                _scope.CreateChild(new BuildingScopeInstaller(slot.config, slot.panel), $"{slot.config.DisplayName} Scope");
+            }
+        }
+    }
+}
