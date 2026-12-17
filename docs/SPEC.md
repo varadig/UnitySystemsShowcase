@@ -20,7 +20,7 @@ so the audience is hiring managers and senior engineers who will spend about ten
 A portrait mobile-style screen with an isometric 12x12 board and two animated production
 buildings (Bakery, Mill). The UI is a slim HUD so the board stays visible: a coin counter at the
 top, and at the bottom one button per building with a live storage badge (`3/5`, or an orange
-`FULL`). A building's detail panel opens as a popup above the HUD; at most one is open at a time.
+`FULL`), plus a **Stats** button. A building's detail panel opens as an overlay in the middle of the screen; at most one is open at a time.
 
 | Action | Result |
 | --- | --- |
@@ -28,10 +28,11 @@ top, and at the bottom one button per building with a live storage badge (`3/5`,
 | Mouse wheel / pinch | Zooms towards the cursor or pinch centre, within min/max limits. |
 | Gesture started on a UI panel | Camera ignores it. |
 | Tap a building / its HUD button | Opens its panel (tapping it again closes it; another building switches). |
-| Tap empty board / **X** | Closes the open panel. |
+| Tap outside the panel / **X** / Back | Closes the open panel. |
+| **Stats** | Opens the production statistics screen; **Close** or Back returns to the HUD. |
 | Time passes | Each building bobs while working and fills the progress bar above it. When a batch completes it bounces and a `+N Product` text floats up. When storage is full it stops, the bar is replaced by a bobbing `!` bubble and the HUD badge turns orange. |
 | **Collect** | Stored goods become coins (`units × coinsPerUnit`); storage empties; `+N c` floats up from the building. |
-| **Upgrade (N c)** | Spends coins, moves to the next level (faster, more output, more storage); the building grows taller with a bounce and `Level N!`. Disabled when unaffordable or at max level. |
+| **Upgrade (N c)** | Asks for confirmation in a modal overlay (HUD and floating UI hidden; tap the backdrop or **Cancel** to cancel). **Upgrade** spends coins, moves to the next level (faster, more output, more storage), closes every overlay; the building grows taller with a bounce and `Level N!`. Disabled when unaffordable or at max level. |
 | <kbd>`</kbd> / <kbd>F1</kbd> / three-finger tap | Toggles the debug menu (dev builds and editor only). |
 | <kbd>F2</kbd> / <kbd>F5</kbd> | Add 100 coins / toggle 10x game speed. |
 
@@ -95,26 +96,28 @@ top, and at the bottom one button per building with a live storage badge (`3/5`,
 | Scope | Created by | Registrations |
 | --- | --- | --- |
 | `ProjectLifetimeScope` (root) | `VContainerSettings` preloaded asset, `DontDestroyOnLoad` | `Wallet` (Singleton, starting coins), `IPointerInput` (Singleton), `CameraRigConfig` (instance); dev: `DebugCommandRegistry` (Singleton), `GlobalCheats` (entry point), `DebugMenu` (component on new GameObject) |
-| `DemoSceneScope` | scene object | board, camera, wallet view (components); `UiPopups`, `BuildingDirectory` (Singleton per scene); `DemoSceneStartup` (`IStartable`), `BoardTapRouter` (`ITickable`) |
-| Building scope ×N | `DemoSceneStartup` via `CreateChild(BuildingScopeInstaller)` | config (instance), `ProductionBuilding` (Scoped), `ProductionBuildingViewModel` (Transient, one per view), `ProductionTicker` (`ITickable`), popup panel, HUD button and board visual (components); dev: `BuildingCheats` |
+| `DemoSceneScope` | scene object | board, camera, `UiRoot` (components); `UiCatalog` (instance); `UiService`, `UiGatedInput`, `ProductionStatistics`, `BuildingDirectory` (Singleton per scene); `DemoSceneStartup` (`IStartable`), `BoardTapRouter` (`ITickable`) |
+| Building scope ×N | `DemoSceneStartup` via `CreateChild(BuildingScopeInstaller)` | config (instance), `ProductionBuilding` (Scoped), `BuildingUiController` (Scoped), `ProductionBuildingViewModel` (Transient, one per view), `ProductionTicker` (`ITickable`), board visual (component); dev: `BuildingCheats` |
 
 Start-up order (inside `DemoSceneStartup.Start`): validate configs → build board → initialize
 camera with config, input and board bounds → for each `BuildingSlot`: create the board visual,
-create the child scope (which injects the panel, HUD button and visual, and registers the visual
-in the `BuildingDirectory`).
+create the child scope (which injects the visual, whose floating status comes from the UI system,
+and registers the visual in the `BuildingDirectory`) → push the HUD as the root screen.
 
 ### 3.6 Demo composition and tooling
 
 - `IsometricBoard` generates diamond tiles procedurally (no art assets).
 - `BuildingVisualView` draws each building as a stack of diamond slices (solid block, lighter
-  roof) whose height grows with level, plus a world-space progress bar, a `!` bubble and
-  `FloatingText` effects; sorting order derives from tile depth so nearer buildings draw on top.
-- UI: `WalletView` (top), `BuildingHudButton` per building (bottom bar), `BuildingPanelView`
-  popups (start hidden) managed by `UiPopups`.
-- `DemoSceneBuilder` generates `Main.unity`, the config assets, the root scope prefab and
-  `VContainerSettings`, and registers the scene in build settings.
-- `ReadmeScreenshot` enters Play mode, drives a known state through cheats, renders
-  `docs/screenshot.png` (board) and `docs/screenshot-panel.png` (popup open) at 1080x1920 and exits.
+  roof) whose height grows with level, plus `FloatingText` effects (the progress bar and `!`
+  bubble are FloatingUI, section 7); sorting order derives from tile depth so nearer buildings draw on top.
+- UI: all of it comes from the `UiCatalog` (section 7): `HudView` (root screen with the coin
+  counter and a `BuildingHudButton` per building), `StatisticsView`, `BuildingPanelView` and
+  `UpgradeConfirmView` overlays, `BuildingStatusView` floating above each building.
+- `DemoSceneBuilder` generates `Main.unity`, the config assets, the UI prefabs and catalog, the
+  root scope prefab and `VContainerSettings`, and registers the scene in build settings.
+- `ReadmeScreenshot` enters Play mode, drives a known state through cheats and the UI, renders
+  `docs/screenshot.png` (board), `docs/screenshot-panel.png` (building overlay) and
+  `docs/screenshot-modal.png` (upgrade confirmation) at 1080x1920 and exits.
 
 ## 4. Default balance
 
@@ -134,9 +137,10 @@ stop speed 0.05, drag threshold 8 px, bounds padding 1.
 - One asmdef per system; dependencies point inward (Demo → systems → Binding).
 - No VContainer outside the composition layer; no static mutable state in runtime systems.
 - Tests: EditMode for binding and signals, camera math, gestures and taps, validation,
-  production and its events, view-model, popups and tap directory, debug registry and DI
-  composition; PlayMode for scope hierarchy, shared wallet, HUD/popup behaviour, building
-  visuals and UI/cheat wiring.
+  production and its events, view-model, UI stack, visibility and close policies, floating
+  projection, catalog validation, statistics, tap directory, debug registry and DI composition;
+  PlayMode for scope hierarchy, shared wallet, HUD, overlay, modal, Back and floating behaviour
+  and UI/cheat wiring.
 - Batch-mode test runs must pass before pushing.
 - README covers each system, architecture and scope diagrams, run/test instructions and an
   AI-assistance note.
@@ -146,11 +150,20 @@ stop speed 0.05, drag threshold 8 px, bounds padding 1.
 - Record `docs/demo.gif` (pan, pinch/wheel zoom, debug menu) and replace the README placeholder.
 - Optional: Input System backend implementing `IPointerInput`.
 - Optional: GitHub Actions workflow running the test suites (needs a Unity license secret).
-- Planned: dynamic UI system (section 7), replacing the hand-built panels and `UiPopups`.
 
-## 7. Planned: dynamic UI system
+## 7. Dynamic UI system
 
-Status: **not implemented**. Implementation prompt: [prompts/ui-system.md](prompts/ui-system.md).
+Status: **implemented** (`Showcase.UI`, demo migrated). Implementation prompt: [prompts/ui-system.md](prompts/ui-system.md).
+
+Where the text below left room, the implementation reads it as follows:
+
+- **Click handling.** Outside, backdrop and content clicks are evaluated on pointer *press*. For a modal overlay an outside click is a backdrop click (`closeOnBackdropClick || closeOnOutsideClick`). A pointer press that closes a modal keeps world input blocked until it is released, so the release cannot become a board tap. `UiService.ClosedByCurrentPress` lets the building controller tell "tap again to close" from "reopen".
+- **Pop timing.** The stack changes and `Closed` fires immediately; the view is destroyed (and an owned view-model disposed) after the hide animation. Animations are a fade plus scale, per element via `animate` on the options, and `UiService.TransitionSeconds` sets the length.
+- **Input lock.** While a view animates, a full-screen blocker swallows pointer input and Back / click handling is skipped. Programmatic `Push` / `Pop` are never refused; duplicate pushes of the same view-model are the guard against double taps.
+- **Duplicate push.** A second push of a view-model that is already open brings it to the top; `allowDuplicate` on the options opens another copy.
+- **Root screen.** `Screens.SetRoot` is called once; `Replace` refuses to replace the root.
+- **Catalog.** Entries store the view-model type as `"Namespace.Type, Assembly"` text; lookup is by the static type passed to `Push` / `Show`.
+- **Floating placement.** Zoom scaling is relative to the orthographic size when the element was shown. Positions go through the canvas camera, so the UI works in overlay and camera canvases.
 
 ### 7.1 Goal
 
