@@ -7,6 +7,7 @@ using Showcase.Demo;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UI;
 using VContainer;
 using VContainer.Unity;
 using Object = UnityEngine.Object;
@@ -15,7 +16,8 @@ namespace Showcase.Editor
 {
     /// <summary>
     /// Enters Play mode on the demo scene, drives a known state through the debug commands and
-    /// renders docs/screenshot.png (board) and docs/screenshot-panel.png (popup open).
+    /// renders docs/screenshot.png (board), docs/screenshot-panel.png (building overlay) and
+    /// docs/screenshot-modal.png (upgrade confirmation).
     /// Works from the menu and in batch mode (exits the editor when done).
     /// </summary>
     [InitializeOnLoad]
@@ -53,8 +55,10 @@ namespace Showcase.Editor
                 "Mill/Upgrade for free", "Mill/Fill storage")));
             Steps.Enqueue((1.2, () => Run("Bakery/Finish current cycle")));
             Steps.Enqueue((0.35, () => Render("docs/screenshot.png")));
-            Steps.Enqueue((0.1, () => Scene<UiPopups>().Toggle(Panel("BakeryPanel"))));
-            Steps.Enqueue((0.5, () => Render("docs/screenshot-panel.png")));
+            Steps.Enqueue((0.1, () => Bakery().Tap()));
+            Steps.Enqueue((0.6, () => Render("docs/screenshot-panel.png")));
+            Steps.Enqueue((0.1, () => Click("UpgradeButton")));
+            Steps.Enqueue((0.6, () => Render("docs/screenshot-modal.png")));
             Steps.Enqueue((0.0, Finish));
 
             _nextStepAt = EditorApplication.timeSinceStartup + Steps.Peek().delay;
@@ -88,8 +92,11 @@ namespace Showcase.Editor
                 registry.TryExecute(command);
         }
 
-        private static BuildingPanelView Panel(string name) =>
-            Object.FindObjectsByType<BuildingPanelView>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single(p => p.name == name);
+        private static BuildingVisualView Bakery() =>
+            Object.FindObjectsByType<BuildingVisualView>(FindObjectsSortMode.None).Single(v => v.name == "Bakery Building");
+
+        private static void Click(string buttonName) =>
+            Object.FindObjectsByType<Button>(FindObjectsSortMode.None).Single(b => b.name == buttonName).onClick.Invoke();
 
         private static void Render(string outputPath)
         {

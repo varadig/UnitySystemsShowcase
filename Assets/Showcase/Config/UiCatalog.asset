@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56707cc17ebbb1d42a48a696c986212f, type: 3}
+  m_Name: UiCatalog
+  m_EditorClassIdentifier: Showcase.UI::Showcase.UI.UiCatalog
+  entries:
+  - viewModelType: Showcase.Demo.HudViewModel, Showcase.Demo
+    prefab: {fileID: 5806247617845912091, guid: caf79eb1c7cbf034ab49c305b7b0a764, type: 3}
+    kind: 1
+  - viewModelType: Showcase.Demo.StatisticsViewModel, Showcase.Demo
+    prefab: {fileID: 3296904870192002019, guid: c80f717015053554696f0fca0cbd56cb, type: 3}
+    kind: 1
+  - viewModelType: Showcase.Demo.BuildingPanelViewModel, Showcase.Demo
+    prefab: {fileID: 7806302476603916829, guid: ff470a5ebfd5e3f4b9e3844690957a27, type: 3}
+    kind: 2
+  - viewModelType: Showcase.Demo.UpgradeConfirmViewModel, Showcase.Demo
+    prefab: {fileID: 2353499565495765998, guid: 1f01a0afa3e9448459c5e568c60cb351, type: 3}
+    kind: 2
+  - viewModelType: Showcase.Demo.BuildingStatusViewModel, Showcase.Demo
+    prefab: {fileID: 8853170629375660145, guid: adab24e27a705e240b0285dfcd1f25fd, type: 3}
+    kind: 0

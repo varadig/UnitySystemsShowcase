@@ -14,7 +14,8 @@ namespace Showcase.Demo
         public interface IEntry
         {
             bool Contains(Vector2 worldPoint);
-            IPopup Popup { get; }
+            /// <summary>The building was tapped on the board.</summary>
+            void Tap();
         }
 
         private readonly List<IEntry> _entries = new List<IEntry>();

@@ -6,6 +6,7 @@
         "Showcase.Binding.UGUI",
         "Showcase.CameraControl",
         "Showcase.Production",
+        "Showcase.UI",
         "Showcase.DebugTools",
         "Unity.ugui",
         "VContainer"

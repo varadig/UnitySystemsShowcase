@@ -10,6 +10,7 @@
         "Showcase.DebugTools",
         "Unity.ugui",
         "Showcase.Production",
+        "Showcase.UI",
         "VContainer"
     ],
     "includePlatforms": [],
