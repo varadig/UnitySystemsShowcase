@@ -1,0 +1,26 @@
+{
+    "name": "Showcase.Tests.PlayMode",
+    "rootNamespace": "Showcase.Tests",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Showcase.Binding",
+        "Showcase.Binding.UGUI",
+        "Showcase.Demo",
+        "Showcase.DebugTools",
+        "Unity.ugui"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

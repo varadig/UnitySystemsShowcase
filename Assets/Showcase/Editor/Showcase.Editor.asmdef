@@ -1,0 +1,24 @@
+{
+    "name": "Showcase.Editor",
+    "rootNamespace": "Showcase.Editor",
+    "references": [
+        "Showcase.Binding",
+        "Showcase.Binding.UGUI",
+        "Showcase.CameraControl",
+        "Showcase.Production",
+        "Showcase.Demo",
+        "Showcase.DebugTools",
+        "Unity.ugui"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
