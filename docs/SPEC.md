@@ -146,3 +146,94 @@ stop speed 0.05, drag threshold 8 px, bounds padding 1.
 - Record `docs/demo.gif` (pan, pinch/wheel zoom, debug menu) and replace the README placeholder.
 - Optional: Input System backend implementing `IPointerInput`.
 - Optional: GitHub Actions workflow running the test suites (needs a Unity license secret).
+- Planned: dynamic UI system (section 7), replacing the hand-built panels and `UiPopups`.
+
+## 7. Planned: dynamic UI system
+
+Status: **not implemented**. Implementation prompt: [prompts/ui-system.md](prompts/ui-system.md).
+
+### 7.1 Goal
+
+Create UI elements at runtime from a catalog instead of placing them in the scene, and manage
+them through three element types with clear rules for layering, stacking, input and visibility.
+Game code asks for UI by view-model ("show this building's panel"), never by prefab or path.
+
+### 7.2 Element types
+
+| Type | Purpose | Position | Stack | Examples in the demo |
+| --- | --- | --- | --- | --- |
+| **FloatingUI** | Information attached to a world object | Follows a world anchor (`Transform` + world offset + screen offset) every frame | No; any number at once, pooled | Progress bar, `!` bubble, name tag above a building |
+| **Screen** | Persistent, full-screen UI layers | Full screen | Yes: push / pop / pop to root; the root cannot be popped | HUD (root), a statistics screen |
+| **Overlay** | Content opened over the current scene and screen | Centered on screen | Yes: push / pop / pop to root (closes all overlays) | Building panel, upgrade confirmation |
+
+### 7.3 Layering
+
+Back to front: `FloatingUI` → `Screen` → `Overlay` (each overlay on its own sub-layer with its
+own backdrop). A pushed overlay or screen is always in front of the previous one.
+
+### 7.4 FloatingUI
+
+- `Show(viewModel, anchor, options)` returns a handle; disposing the handle hides it and returns the view to the pool.
+- Position is updated after the camera moves (`LateUpdate`, after `PanZoomCamera`), via the world-to-screen projection of the active camera.
+- Options: world offset, screen offset (pixels), hide when the anchor is off-screen or clamp to the screen edge, optional scaling with camera zoom (min/max).
+- Destroying the anchor hides the floating element automatically.
+- Floating elements never block camera input except on their own interactive parts.
+
+### 7.5 Screen stack
+
+- `Push(viewModel, options)`, `Pop()`, `PopToRoot()`, `Replace(viewModel)`.
+- By default only the top screen is visible; option `keepPreviousVisible` keeps the one below visible (for partial screens).
+- The root screen (HUD) is set at start-up and cannot be popped; `PopToRoot()` leaves only the root.
+
+### 7.6 Overlay stack
+
+- `Push(viewModel, options)` returns a handle with a `Closed` signal (and an optional result value); `Pop()`, `PopToRoot()` close the top or all overlays.
+- Centered over the current screen; content size comes from the prefab.
+- `OverlayOptions`:
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `modal` | `false` | A backdrop blocks input to everything behind the overlay (scene, floating UI, screens, lower overlays). |
+| `hideOtherUi` | `false` | While this overlay is in the stack, FloatingUI and Screen layers are hidden (and non-interactive); they come back when it is popped. |
+| `closeOnOutsideClick` | `false` | A click/tap outside the overlay content closes it. With `modal: false` the click also passes through to whatever is behind it. |
+| `closeOnBackdropClick` | `true` when modal | For modal overlays: tapping the backdrop closes the overlay. |
+| `closeOnContentClick` | `false` | Tapping anywhere on the overlay content closes it (info/toast-style overlays). |
+| `backdropColor` | semi-transparent black | Backdrop color for modal overlays. |
+
+- Only the top overlay reacts to outside/backdrop clicks; one click closes at most one overlay.
+- While any modal overlay is open, camera pan/zoom and board taps are disabled.
+
+### 7.7 Navigation and input
+
+- Back (Escape on desktop, the Android back button): pops the top overlay; if there is none, pops the top screen; on the root screen it does nothing.
+- Input is locked during show/hide transitions so a double tap cannot push twice.
+- `Push` of a view that is already open in the same stack brings it to the top instead of opening a second copy (configurable).
+
+### 7.8 Dynamic creation
+
+- A `UiCatalog` ScriptableObject maps each view-model type to a view prefab and an element type (Floating / Screen / Overlay). The catalog has a validator (missing prefab, duplicate entries, prefab without a matching view component) with the same custom-inspector treatment as the production config.
+- Views are instantiated through an `IUiViewFactory` interface. The UI assembly does not depend on VContainer; the Demo layer implements the factory with `IObjectResolver.Instantiate`, so views still receive `[Inject]`.
+- View-models are created by the caller and passed in; the UI system binds them (`BindableView`) and disposes the view's bindings when the element closes. The caller owns the view-model's lifetime unless it is passed with `owned: true`.
+- FloatingUI views are pooled; Screen and Overlay views are created on push and destroyed on pop (optional pooling per catalog entry).
+- Optional show/hide animations (fade/scale) per element; `Pop` completes after the hide animation.
+
+### 7.9 Architecture constraints
+
+- New assembly `Showcase.UI` (references `Showcase.Binding`, `Showcase.Binding.UGUI`, `Unity.ugui`; no VContainer).
+- Stack and visibility logic are pure C# (`UiStack<T>`, a visibility policy that computes "what is visible and interactive" from both stacks and the open floating elements), unit-tested in EditMode.
+- Registration: a `UiInstaller` in `Showcase.Demo` registers the UI service as a scene-scope Singleton and the catalog as an instance.
+
+### 7.10 Demo migration
+
+- HUD becomes the root Screen; building panels become non-modal Overlays with `closeOnOutsideClick: true`.
+- The progress bar and `!` bubble above buildings become FloatingUI (the building block itself stays a world sprite).
+- New: an upgrade confirmation as a modal Overlay with `hideOtherUi: true` and `closeOnBackdropClick: true`, pushed on top of the building panel (shows stacking and `PopToRoot`).
+- New: a statistics Screen pushed from the HUD, showing production totals (shows the Screen stack and Back).
+- `UiPopups` and the hand-built panels in `DemoSceneBuilder` are removed.
+
+### 7.11 Acceptance criteria
+
+- EditMode tests: stack operations (push, pop, pop to root, replace, root protection, duplicate push), visibility policy (modal, `hideOtherUi`, nested overlays), close rules (outside, backdrop, content, only top overlay), catalog validation, floating-anchor projection math (on-screen, off-screen, clamping).
+- PlayMode tests: HUD is the root screen; tapping a building opens its overlay; outside click closes it; the modal confirmation hides HUD and floating UI and restores them on close; Back pops in the right order; `PopToRoot` closes everything.
+- No scene-placed panels remain; all UI comes from the catalog.
+- README, this spec and `docs/CLAUDE.md` updated; screenshots regenerated, including one with the modal open.
