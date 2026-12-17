@@ -40,10 +40,10 @@ namespace Showcase.Editor
 
             var cameraObject = new GameObject("Main Camera", typeof(Camera), typeof(PanZoomCamera));
             cameraObject.tag = "MainCamera";
-            cameraObject.transform.position = new Vector3(0f, 2.75f, -10f);
+            cameraObject.transform.position = new Vector3(1.25f, 2.3f, -10f);
             var camera = cameraObject.GetComponent<Camera>();
             camera.orthographic = true;
-            camera.orthographicSize = 5f;
+            camera.orthographicSize = 4f;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.16f, 0.2f, 0.26f);
 
@@ -53,8 +53,11 @@ namespace Showcase.Editor
 
             var canvas = CreateCanvas();
             var walletView = CreateWalletView(canvas);
-            var millPanel = CreateBuildingPanel(canvas, "MillPanel", 30f + PanelHeight + 20f, millConfig.Tint);
-            var bakeryPanel = CreateBuildingPanel(canvas, "BakeryPanel", 30f, bakeryConfig.Tint);
+            var hudBar = CreateHudBar(canvas);
+            var bakeryButton = CreateHudButton(hudBar, "BakeryHudButton");
+            var millButton = CreateHudButton(hudBar, "MillHudButton");
+            var bakeryPanel = CreateBuildingPanel(canvas, "BakeryPanel", bakeryConfig.Tint);
+            var millPanel = CreateBuildingPanel(canvas, "MillPanel", millConfig.Tint);
             CreateHint(canvas);
 
             var sceneScope = new GameObject("DemoSceneScope", typeof(DemoSceneScope)).GetComponent<DemoSceneScope>();
@@ -64,8 +67,8 @@ namespace Showcase.Editor
             serialized.FindProperty("walletView").objectReferenceValue = walletView;
             var buildings = serialized.FindProperty("buildings");
             buildings.arraySize = 2;
-            SetSlot(buildings.GetArrayElementAtIndex(0), bakeryConfig, new Vector2Int(5, 5), bakeryPanel);
-            SetSlot(buildings.GetArrayElementAtIndex(1), millConfig, new Vector2Int(8, 3), millPanel);
+            SetSlot(buildings.GetArrayElementAtIndex(0), bakeryConfig, new Vector2Int(5, 5), bakeryPanel, bakeryButton);
+            SetSlot(buildings.GetArrayElementAtIndex(1), millConfig, new Vector2Int(8, 3), millPanel, millButton);
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -74,8 +77,10 @@ namespace Showcase.Editor
             Debug.Log($"Demo scene written to {ScenePath}");
         }
 
-        private static void SetSlot(SerializedProperty slot, ProductionBuildingConfig config, Vector2Int tile, BuildingPanelView panel)
+        private static void SetSlot(SerializedProperty slot, ProductionBuildingConfig config, Vector2Int tile,
+            BuildingPanelView panel, BuildingHudButton hudButton)
         {
+            slot.FindPropertyRelative("hudButton").objectReferenceValue = hudButton;
             slot.FindPropertyRelative("config").objectReferenceValue = config;
             slot.FindPropertyRelative("tile").vector2IntValue = tile;
             slot.FindPropertyRelative("panel").objectReferenceValue = panel;
@@ -170,9 +175,64 @@ namespace Showcase.Editor
 
         private const float PanelHeight = 380f;
 
-        private static BuildingPanelView CreateBuildingPanel(RectTransform canvas, string name, float bottomOffset, Color accent)
+        private const float HudHeight = 150f;
+
+        private static RectTransform CreateHudBar(RectTransform canvas)
         {
-            var panel = CreatePanel(name, canvas, new Vector2(0.5f, 0f), new Vector2(0f, bottomOffset), new Vector2(900f, PanelHeight));
+            var bar = new GameObject("HudBar", typeof(RectTransform), typeof(HorizontalLayoutGroup)).GetComponent<RectTransform>();
+            bar.SetParent(canvas, false);
+            bar.anchorMin = bar.anchorMax = bar.pivot = new Vector2(0.5f, 0f);
+            bar.anchoredPosition = new Vector2(0f, 40f);
+            bar.sizeDelta = new Vector2(900f, HudHeight);
+            var layout = bar.GetComponent<HorizontalLayoutGroup>();
+            layout.spacing = 30f;
+            layout.childControlHeight = layout.childControlWidth = true;
+            return bar;
+        }
+
+        private static BuildingHudButton CreateHudButton(RectTransform bar, string name)
+        {
+            var background = CreateImage(name, bar, new Color(0.08f, 0.1f, 0.14f, 0.9f));
+            background.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+            background.type = Image.Type.Sliced;
+            var button = background.gameObject.AddComponent<Button>();
+
+            var accent = CreateImage("Accent", background.rectTransform, Color.white);
+            var accentRect = accent.rectTransform;
+            accentRect.anchorMin = new Vector2(0f, 0f);
+            accentRect.anchorMax = new Vector2(0f, 1f);
+            accentRect.pivot = new Vector2(0f, 0.5f);
+            accentRect.sizeDelta = new Vector2(16f, -24f);
+            accentRect.anchoredPosition = new Vector2(16f, 0f);
+
+            var nameLabel = CreateText("Name", background.rectTransform, 44, TextAnchor.MiddleLeft, Color.white);
+            Stretch(nameLabel.rectTransform);
+            nameLabel.rectTransform.offsetMin = new Vector2(52f, 0f);
+
+            var badge = CreateImage("Badge", background.rectTransform, Color.black);
+            badge.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+            badge.type = Image.Type.Sliced;
+            badge.raycastTarget = false;
+            var badgeRect = badge.rectTransform;
+            badgeRect.anchorMin = badgeRect.anchorMax = badgeRect.pivot = new Vector2(1f, 0.5f);
+            badgeRect.anchoredPosition = new Vector2(-20f, 0f);
+            badgeRect.sizeDelta = new Vector2(150f, 70f);
+            var badgeLabel = CreateText("BadgeLabel", badgeRect, 36, TextAnchor.MiddleCenter, Color.white);
+            Stretch(badgeLabel.rectTransform);
+
+            var view = background.gameObject.AddComponent<BuildingHudButton>();
+            SetField(view, "button", button);
+            SetField(view, "accent", accent);
+            SetField(view, "nameLabel", nameLabel);
+            SetField(view, "badgeLabel", badgeLabel);
+            SetField(view, "badgeBackground", badge);
+            return view;
+        }
+
+        /// <summary>Popup above the HUD bar; starts hidden so the board is visible.</summary>
+        private static BuildingPanelView CreateBuildingPanel(RectTransform canvas, string name, Color accent)
+        {
+            var panel = CreatePanel(name, canvas, new Vector2(0.5f, 0f), new Vector2(0f, 40f + HudHeight + 24f), new Vector2(900f, PanelHeight));
             var layout = panel.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.padding = new RectOffset(40, 40, 24, 24);
             layout.spacing = 10f;
@@ -194,6 +254,13 @@ namespace Showcase.Editor
             var collect = CreateButton("CollectButton", (RectTransform)buttonRow.transform, "Collect", new Color(0.3f, 0.65f, 0.35f), out _);
             var upgrade = CreateButton("UpgradeButton", (RectTransform)buttonRow.transform, "Upgrade", new Color(0.3f, 0.5f, 0.8f), out var upgradeLabel);
 
+            var close = CreateButton("CloseButton", panel, "X", new Color(1f, 1f, 1f, 0.12f), out _);
+            close.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            var closeRect = (RectTransform)close.transform;
+            closeRect.anchorMin = closeRect.anchorMax = closeRect.pivot = new Vector2(1f, 1f);
+            closeRect.anchoredPosition = new Vector2(-20f, -20f);
+            closeRect.sizeDelta = new Vector2(70f, 70f);
+
             var view = panel.gameObject.AddComponent<BuildingPanelView>();
             SetField(view, "title", title);
             SetField(view, "rate", rate);
@@ -202,6 +269,8 @@ namespace Showcase.Editor
             SetField(view, "collectButton", collect);
             SetField(view, "upgradeButton", upgrade);
             SetField(view, "upgradeLabel", upgradeLabel);
+            SetField(view, "closeButton", close);
+            panel.gameObject.SetActive(false);
             return view;
         }
 
@@ -238,7 +307,7 @@ namespace Showcase.Editor
         private static void CreateHint(RectTransform canvas)
         {
             var hint = CreateText("Hint", canvas, 30, TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.6f));
-            hint.text = "Drag to pan  ·  Wheel / pinch to zoom  ·  ` or F1: debug menu";
+            hint.text = "Drag to pan  ·  Wheel / pinch to zoom  ·  Tap a building  ·  ` or F1: debug";
             hint.raycastTarget = false;
             var rect = hint.rectTransform;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 1f);

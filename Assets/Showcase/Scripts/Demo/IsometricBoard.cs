@@ -16,6 +16,11 @@ namespace Showcase.Demo
         private Sprite _diamond;
 
         public Rect WorldBounds { get; private set; }
+        public Sprite DiamondSprite => _diamond;
+        public Vector2 TileSize => tileSize;
+
+        /// <summary>Tiles further back get a lower sorting order; buildings use this to layer correctly.</summary>
+        public static int DepthOrder(int column, int row) => -(column + row);
 
         public Vector3 TileToWorld(int column, int row) =>
             transform.position + new Vector3((column - row) * tileSize.x * 0.5f, (column + row) * tileSize.y * 0.5f, 0f);
@@ -28,7 +33,7 @@ namespace Showcase.Demo
             for (var column = 0; column < columns; column++)
             {
                 var color = (row + column) % 2 == 0 ? lightTile : darkTile;
-                CreateTile($"Tile {column},{row}", TileToWorld(column, row), color, -(column + row));
+                CreateTile($"Tile {column},{row}", TileToWorld(column, row), color, DepthOrder(column, row));
             }
 
             var left = TileToWorld(0, rows - 1).x - tileSize.x * 0.5f;
@@ -36,24 +41,6 @@ namespace Showcase.Demo
             var bottom = TileToWorld(0, 0).y - tileSize.y * 0.5f;
             var top = TileToWorld(columns - 1, rows - 1).y + tileSize.y * 0.5f;
             WorldBounds = Rect.MinMaxRect(left, bottom, right, top);
-        }
-
-        /// <summary>Places a simple stacked-diamond "building" marker on a tile.</summary>
-        public Transform PlaceMarker(string markerName, int column, int row, Color color)
-        {
-            var marker = new GameObject(markerName).transform;
-            marker.SetParent(transform, false);
-            marker.position = TileToWorld(column, row);
-
-            for (var i = 0; i < 4; i++)
-            {
-                var shade = Color.Lerp(color * 0.7f, color, i / 3f);
-                shade.a = 1f;
-                var layer = CreateTile($"Layer {i}", marker.position + Vector3.up * (i * 0.12f), shade, 100 + i);
-                layer.transform.SetParent(marker, true);
-                layer.transform.localScale = Vector3.one * 0.8f;
-            }
-            return marker;
         }
 
         private SpriteRenderer CreateTile(string tileName, Vector3 position, Color color, int sortingOrder)

@@ -1,4 +1,7 @@
+using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Showcase.DebugTools;
 using Showcase.Demo;
 using UnityEditor;
@@ -6,30 +9,29 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
+using Object = UnityEngine.Object;
 
 namespace Showcase.Editor
 {
     /// <summary>
-    /// Enters Play mode on the demo scene, lets the scopes start, then renders docs/screenshot.png.
+    /// Enters Play mode on the demo scene, drives a known state through the debug commands and
+    /// renders docs/screenshot.png (board) and docs/screenshot-panel.png (popup open).
     /// Works from the menu and in batch mode (exits the editor when done).
     /// </summary>
     [InitializeOnLoad]
     public static class ReadmeScreenshot
     {
-        private const string OutputPath = "docs/screenshot.png";
         private const string PendingKey = "Showcase.ReadmeScreenshot.Pending";
-        // Real time, not frames: batch mode runs frames very fast and UI colour fades would be caught mid-way.
-        private const double WarmupSeconds = 1.5;
 
-        private static double _captureAt;
-        private static bool _prepared;
+        private static readonly Queue<(double delay, Action action)> Steps = new Queue<(double, Action)>();
+        private static double _nextStepAt;
 
         static ReadmeScreenshot()
         {
             EditorApplication.playModeStateChanged += OnPlayModeChanged;
         }
 
-        [MenuItem("Tools/Showcase/Capture README Screenshot")]
+        [MenuItem("Tools/Showcase/Capture README Screenshots")]
         public static void Capture()
         {
             // Entering Play mode reloads the domain, so the request has to survive in SessionState.
@@ -44,48 +46,56 @@ namespace Showcase.Editor
                 return;
 
             SessionState.EraseBool(PendingKey);
-            _prepared = false;
-            _captureAt = EditorApplication.timeSinceStartup + WarmupSeconds;
-            EditorApplication.update += WaitThenCapture;
+
+            // Delays are real time: batch mode runs frames very fast, and fades/animations need time to show.
+            Steps.Clear();
+            Steps.Enqueue((0.5, () => Run("Economy/Add 100 coins", "Bakery/Finish current cycle", "Bakery/Finish current cycle",
+                "Mill/Upgrade for free", "Mill/Fill storage")));
+            Steps.Enqueue((1.2, () => Run("Bakery/Finish current cycle")));
+            Steps.Enqueue((0.35, () => Render("docs/screenshot.png")));
+            Steps.Enqueue((0.1, () => Scene<UiPopups>().Toggle(Panel("BakeryPanel"))));
+            Steps.Enqueue((0.5, () => Render("docs/screenshot-panel.png")));
+            Steps.Enqueue((0.0, Finish));
+
+            _nextStepAt = EditorApplication.timeSinceStartup + Steps.Peek().delay;
+            EditorApplication.update += RunSteps;
         }
 
-        private static void WaitThenCapture()
+        private static void RunSteps()
         {
-            if (EditorApplication.timeSinceStartup < _captureAt)
+            if (EditorApplication.timeSinceStartup < _nextStepAt || Steps.Count == 0)
                 return;
 
-            // Two phases: let the scopes start, then drive the game state and let the UI settle.
-            if (!_prepared)
-            {
-                PrepareState();
-                _prepared = true;
-                _captureAt = EditorApplication.timeSinceStartup + WarmupSeconds;
-                return;
-            }
+            Steps.Dequeue().action();
+            if (Steps.Count > 0)
+                _nextStepAt = EditorApplication.timeSinceStartup + Steps.Peek().delay;
+        }
 
-            EditorApplication.update -= WaitThenCapture;
-            Render();
+        private static void Finish()
+        {
+            EditorApplication.update -= RunSteps;
             EditorApplication.ExitPlaymode();
             if (Application.isBatchMode)
                 EditorApplication.Exit(0);
         }
 
-        private static void PrepareState()
+        private static T Scene<T>() => LifetimeScope.Find<DemoSceneScope>().Container.Resolve<T>();
+
+        private static void Run(params string[] commands)
         {
-            var resolver = LifetimeScope.Find<DemoSceneScope>().Container;
-            var commands = resolver.Resolve<DebugCommandRegistry>();
-            commands.TryExecute("Economy/Add 100 coins");
-            commands.TryExecute("Bakery/Finish current cycle");
-            commands.TryExecute("Bakery/Finish current cycle");
-            commands.TryExecute("Mill/Upgrade for free");
-            commands.TryExecute("Mill/Finish current cycle");
+            var registry = Scene<DebugCommandRegistry>();
+            foreach (var command in commands)
+                registry.TryExecute(command);
         }
 
-        private static void Render()
-        {
+        private static BuildingPanelView Panel(string name) =>
+            Object.FindObjectsByType<BuildingPanelView>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single(p => p.name == name);
 
+        private static void Render(string outputPath)
+        {
             var camera = Camera.main;
             var canvas = Object.FindAnyObjectByType<Canvas>();
+            var originalMode = canvas.renderMode;
             canvas.renderMode = RenderMode.ScreenSpaceCamera;
             canvas.worldCamera = camera;
             canvas.planeDistance = 1f;
@@ -93,8 +103,6 @@ namespace Showcase.Editor
             const int width = 1080, height = 1920;
             var target = new RenderTexture(width, height, 24);
             camera.targetTexture = target;
-            camera.orthographicSize = 4.5f;
-            camera.transform.position = new Vector3(1.25f, 0.9f, camera.transform.position.z);
             Canvas.ForceUpdateCanvases();
             camera.Render();
 
@@ -104,10 +112,11 @@ namespace Showcase.Editor
             image.Apply();
             RenderTexture.active = null;
             camera.targetTexture = null;
+            canvas.renderMode = originalMode;
 
-            Directory.CreateDirectory(Path.GetDirectoryName(OutputPath));
-            File.WriteAllBytes(OutputPath, image.EncodeToPNG());
-            Debug.Log($"Screenshot written to {Path.GetFullPath(OutputPath)}");
+            Directory.CreateDirectory(Path.GetDirectoryName(outputPath));
+            File.WriteAllBytes(outputPath, image.EncodeToPNG());
+            Debug.Log($"Screenshot written to {Path.GetFullPath(outputPath)}");
         }
     }
 }

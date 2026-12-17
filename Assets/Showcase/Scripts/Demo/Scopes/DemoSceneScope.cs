@@ -7,8 +7,8 @@ using VContainer.Unity;
 namespace Showcase.Demo
 {
     /// <summary>
-    /// Scene scope: registers the scene's MonoBehaviours so they can be injected, and the entry
-    /// point that builds the board and one child scope per building. Destroyed with the scene,
+    /// Scene scope: registers the scene's MonoBehaviours so they can be injected, scene-wide UI
+    /// services, and the entry points that build the board, one child scope per building, and route taps. Destroyed with the scene,
     /// which disposes everything it (and its children) created.
     /// </summary>
     public sealed class DemoSceneScope : LifetimeScope
@@ -26,7 +26,12 @@ namespace Showcase.Demo
             builder.RegisterComponent(panZoomCamera);
             builder.RegisterComponent(walletView);
 
+            // Singleton inside a child scope means one per scene, shared with every building scope.
+            builder.Register<UiPopups>(Lifetime.Singleton);
+            builder.Register<BuildingDirectory>(Lifetime.Singleton);
+
             builder.RegisterEntryPoint<DemoSceneStartup>();
+            builder.RegisterEntryPoint<BoardTapRouter>();
         }
     }
 }

@@ -10,9 +10,10 @@ namespace Showcase.Demo
     /// <summary>
     /// Pure view: wires serialized widgets to view-model properties. No game logic, no string
     /// formatting, no Update loop; everything is pushed through bindings. The view-model is
-    /// Transient, so this view owns it and disposes it on destroy.
+    /// Transient, so this view owns it and disposes it on destroy. Shown as a popup so the board
+    /// stays visible.
     /// </summary>
-    public sealed class BuildingPanelView : BindableView<ProductionBuildingViewModel>
+    public sealed class BuildingPanelView : BindableView<ProductionBuildingViewModel>, IPopup
     {
         [SerializeField] private Text title;
         [SerializeField] private Text rate;
@@ -21,12 +22,15 @@ namespace Showcase.Demo
         [SerializeField] private Button collectButton;
         [SerializeField] private Button upgradeButton;
         [SerializeField] private Text upgradeLabel;
+        [SerializeField] private Button closeButton;
 
         private ProductionBuildingViewModel _ownedViewModel;
+        private UiPopups _popups;
 
         [Inject]
-        public void Construct(ProductionBuildingViewModel viewModel)
+        public void Construct(ProductionBuildingViewModel viewModel, UiPopups popups)
         {
+            _popups = popups;
             _ownedViewModel?.Dispose();
             _ownedViewModel = viewModel;
             Bind(viewModel);
@@ -41,7 +45,12 @@ namespace Showcase.Demo
             upgradeLabel.BindText(viewModel.UpgradeLabel).AddTo(bindings);
             collectButton.BindCommand(viewModel.Collect).AddTo(bindings);
             upgradeButton.BindCommand(viewModel.Upgrade).AddTo(bindings);
+            closeButton.BindCommand(new Command(_popups.Close)).AddTo(bindings);
         }
+
+        public void Show() => gameObject.SetActive(true);
+
+        public void Hide() => gameObject.SetActive(false);
 
         protected override void OnDestroy()
         {

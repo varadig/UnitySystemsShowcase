@@ -40,8 +40,9 @@ namespace Showcase.Demo
                 foreach (var error in slot.config.Validate())
                     Debug.LogError($"[{slot.config.name}] {error}", slot.config);
 
-                _board.PlaceMarker(slot.config.DisplayName, slot.tile.x, slot.tile.y, slot.config.Tint);
-                _scope.CreateChild(new BuildingScopeInstaller(slot.config, slot.panel), $"{slot.config.DisplayName} Scope");
+                var visual = BuildingVisualView.Create(_board, slot.tile, slot.config.DisplayName);
+                var installer = new BuildingScopeInstaller(slot.config, slot.panel, slot.hudButton, visual);
+                _scope.CreateChild(installer, $"{slot.config.DisplayName} Scope");
             }
         }
     }

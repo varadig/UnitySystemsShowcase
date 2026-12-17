@@ -50,7 +50,7 @@ namespace Showcase.Tests
             Assert.That(Label(bakery, "Title").text, Does.StartWith("Bakery"));
             Assert.That(Label(mill, "Title").text, Does.StartWith("Mill"));
 
-            var collect = bakery.GetComponentsInChildren<Button>().Single(b => b.name == "CollectButton");
+            var collect = bakery.GetComponentsInChildren<Button>(true).Single(b => b.name == "CollectButton");
             Assert.That(collect.interactable, Is.False, "nothing produced yet");
 
             var commands = _sceneScope.Container.Resolve<DebugCommandRegistry>();
@@ -66,6 +66,38 @@ namespace Showcase.Tests
         }
 
         [Test]
+        public void Panels_StartHidden_AndHudButtonOpensOneAtATime()
+        {
+            var bakery = Panel("BakeryPanel");
+            var mill = Panel("MillPanel");
+            Assert.That(bakery.gameObject.activeSelf, Is.False, "board must be visible at start");
+            Assert.That(mill.gameObject.activeSelf, Is.False);
+
+            HudButton("BakeryHudButton").onClick.Invoke();
+            Assert.That(bakery.gameObject.activeSelf, Is.True);
+
+            HudButton("MillHudButton").onClick.Invoke();
+            Assert.That(bakery.gameObject.activeSelf, Is.False);
+            Assert.That(mill.gameObject.activeSelf, Is.True);
+
+            mill.GetComponentsInChildren<Button>(true).Single(b => b.name == "CloseButton").onClick.Invoke();
+            Assert.That(mill.gameObject.activeSelf, Is.False);
+        }
+
+        [Test]
+        public void BuildingVisuals_AreOnTheBoard_AndTappableThroughTheDirectory()
+        {
+            var visuals = Object.FindObjectsByType<BuildingVisualView>(FindObjectsSortMode.None);
+            Assert.That(visuals.Select(v => v.name), Is.EquivalentTo(new[] { "Bakery Building", "Mill Building" }));
+
+            var directory = _sceneScope.Container.Resolve<BuildingDirectory>();
+            var bakery = visuals.Single(v => v.name == "Bakery Building");
+            var hit = directory.HitTest(bakery.transform.position);
+            Assert.That(hit, Is.SameAs(bakery));
+            Assert.That(hit.Popup, Is.SameAs(Panel("BakeryPanel")));
+        }
+
+        [Test]
         public void Wallet_IsProjectSingleton()
         {
             var fromScene = _sceneScope.Container.Resolve<Wallet>();
@@ -73,10 +105,13 @@ namespace Showcase.Tests
             Assert.That(fromScene, Is.SameAs(fromRoot));
         }
 
-        private static Component Panel(string name) =>
-            Object.FindObjectsByType<BuildingPanelView>(FindObjectsSortMode.None).Single(p => p.name == name);
+        private static BuildingPanelView Panel(string name) =>
+            Object.FindObjectsByType<BuildingPanelView>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single(p => p.name == name);
+
+        private static Button HudButton(string name) =>
+            Object.FindObjectsByType<BuildingHudButton>(FindObjectsSortMode.None).Single(b => b.name == name).GetComponent<Button>();
 
         private static Text Label(Component root, string name) =>
-            root.GetComponentsInChildren<Text>().Single(t => t.name == name);
+            root.GetComponentsInChildren<Text>(true).Single(t => t.name == name);
     }
 }
