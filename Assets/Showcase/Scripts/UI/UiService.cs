@@ -123,7 +123,7 @@ namespace Showcase.UI
             if (top == null)
                 return;
 
-            var inside = RectTransformUtility.RectangleContainsScreenPoint(top.Content, position, null);
+            var inside = RectTransformUtility.RectangleContainsScreenPoint(top.Content, position, _root.UiCamera);
             var index = UiClosePolicy.OverlayToClose(Overlays.OptionsList(), inside ? ClickArea.Content : ClickArea.Outside);
             if (index < 0)
                 return;

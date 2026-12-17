@@ -164,7 +164,7 @@ namespace Showcase.UI
 
             var options = handle.Options;
             var projected = camera.WorldToScreenPoint(handle.Anchor.position + options.worldOffset);
-            var screenSize = new Vector2(Screen.width, Screen.height);
+            var screenSize = new Vector2(camera.pixelWidth, camera.pixelHeight);
             var placement = FloatingProjection.Place(projected, projected.z > 0f, screenSize, options);
 
             var group = handle.Element.Group;
@@ -173,7 +173,7 @@ namespace Showcase.UI
             if (!placement.Visible)
                 return;
 
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(_root.FloatingLayer, placement.ScreenPosition, null, out var local);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_root.FloatingLayer, placement.ScreenPosition, _root.UiCamera, out var local);
             handle.Element.Content.anchoredPosition = local;
 
             var zoom = camera.orthographic ? camera.orthographicSize : handle.ReferenceOrthoSize;

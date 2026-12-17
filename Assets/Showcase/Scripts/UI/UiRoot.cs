@@ -18,6 +18,16 @@ namespace Showcase.UI
         private GameObject _inputBlocker;
 
         public Camera WorldCamera => worldCamera;
+
+        /// <summary>The camera that renders the canvas, or null for a screen-space overlay canvas.</summary>
+        public Camera UiCamera
+        {
+            get
+            {
+                var canvas = GetComponent<Canvas>();
+                return canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            }
+        }
         public RectTransform FloatingLayer { get; private set; }
         public RectTransform ScreenLayer { get; private set; }
         public RectTransform OverlayLayer { get; private set; }
