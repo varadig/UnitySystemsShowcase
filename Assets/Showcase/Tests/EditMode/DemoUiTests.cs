@@ -62,13 +62,12 @@ namespace Showcase.Tests
         }
 
         [Test]
-        public void UiInstaller_RegistersTheInterfaceAsSingletonAndTheCatalogAsInstance()
+        public void ProjectInstaller_RegistersTheUiInterfaceAsSingletonAndTheCatalogAsInstance()
         {
             var rootObject = new GameObject("UiRoot", typeof(Canvas), typeof(UiRoot));
             var catalog = UiCatalog.CreateRuntime();
             var builder = new ContainerBuilder();
-            new ProjectInstaller(cameraConfig: null, startingCoins: 0).InstallServices(builder);
-            new UiInstaller(catalog, rootObject.GetComponent<UiRoot>()).Install(builder);
+            new ProjectInstaller(null, 0, catalog, rootObject.GetComponent<UiRoot>()).InstallServices(builder);
 
             using var container = builder.Build();
             try

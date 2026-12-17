@@ -40,8 +40,7 @@ namespace Showcase.Editor
             var millConfig = LoadOrCreate<ProductionBuildingConfig>($"{ConfigFolder}/MillConfig.asset", ConfigureMill);
             var cameraConfig = LoadOrCreate<CameraRigConfig>($"{ConfigFolder}/CameraRigConfig.asset");
             var catalog = CreateUiCatalog();
-            var uiRootPrefab = CreateUiRootPrefab();
-            CreateRootScope(cameraConfig, catalog, uiRootPrefab);
+            CreateRootScope(cameraConfig, catalog);
 
             var cameraObject = new GameObject("Main Camera", typeof(Camera), typeof(PanZoomCamera));
             cameraObject.tag = "MainCamera";
@@ -112,18 +111,16 @@ namespace Showcase.Editor
             return catalog;
         }
 
-        /// <summary>The canvas and event system the root scope instantiates once and keeps across scene loads.</summary>
-        private static UiRoot CreateUiRootPrefab()
+        /// <summary>The canvas and event system live inside the root scope prefab, so they survive scene loads with it.</summary>
+        private static UiRoot CreateUiRoot(Transform parent)
         {
             var canvas = CreateCanvas();
             canvas.name = "UiRoot";
-            canvas.gameObject.AddComponent<UiRoot>();
+            canvas.SetParent(parent, false);
+            var uiRoot = canvas.gameObject.AddComponent<UiRoot>();
             var eventSystem = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
             eventSystem.transform.SetParent(canvas, false);
-
-            var prefab = PrefabUtility.SaveAsPrefabAsset(canvas.gameObject, $"{UiPrefabFolder}/UiRoot.prefab");
-            Object.DestroyImmediate(canvas.gameObject);
-            return prefab.GetComponent<UiRoot>();
+            return uiRoot;
         }
 
         private static GameObject SavePrefab(RectTransform root, string name)
@@ -144,13 +141,13 @@ namespace Showcase.Editor
         /// Creates the root LifetimeScope prefab and registers it through a preloaded
         /// VContainerSettings asset, which is how VContainer finds the project-wide parent scope.
         /// </summary>
-        private static void CreateRootScope(CameraRigConfig cameraConfig, UiCatalog catalog, UiRoot uiRootPrefab)
+        private static void CreateRootScope(CameraRigConfig cameraConfig, UiCatalog catalog)
         {
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(RootScopePrefabPath));
             var temp = new GameObject("ProjectLifetimeScope", typeof(ProjectLifetimeScope));
             SetField(temp.GetComponent<ProjectLifetimeScope>(), "cameraConfig", cameraConfig);
             SetField(temp.GetComponent<ProjectLifetimeScope>(), "uiCatalog", catalog);
-            SetField(temp.GetComponent<ProjectLifetimeScope>(), "uiRootPrefab", uiRootPrefab);
+            SetField(temp.GetComponent<ProjectLifetimeScope>(), "uiRoot", CreateUiRoot(temp.transform));
             var prefab = PrefabUtility.SaveAsPrefabAsset(temp, RootScopePrefabPath);
             Object.DestroyImmediate(temp);
 

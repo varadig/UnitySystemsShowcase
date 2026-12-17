@@ -18,7 +18,7 @@ and self-explanatory.
 | `Assets/Showcase/Scripts/UI` | `Showcase.UI` | Dynamic UI: `UiService` (floating, screens, overlays), pure `UiStack<T>` / `UiVisibilityPolicy` / `UiClosePolicy` / `FloatingProjection`, `UiCatalog` + validator. No VContainer. |
 | `Assets/Showcase/Scripts/Production` | `Showcase.Production` | Config SO, validator, `Wallet`, `ProductionBuilding`, view-model. |
 | `Assets/Showcase/Scripts/DebugTools` | `Showcase.DebugTools` | Registry, attribute, IMGUI menu. Dev-only code behind `#if DEVELOPMENT_BUILD \|\| UNITY_EDITOR`. |
-| `Assets/Showcase/Scripts/Demo` | `Showcase.Demo` | Composition layer: VContainer scopes, installers (incl. `UiInstaller`), entry points, UI view-models and views (`Ui/`), visuals, cheats, board. |
+| `Assets/Showcase/Scripts/Demo` | `Showcase.Demo` | Composition layer: VContainer scopes, installers, entry points, UI view-models and views (`Ui/`), visuals, cheats, board. |
 | `Assets/Showcase/Editor` | `Showcase.Editor` | Config inspector, `DemoSceneBuilder`, `ReadmeScreenshot`. |
 | `Assets/Showcase/Tests/EditMode` | `Showcase.Tests.EditMode` | Pure logic + composition tests. |
 | `Assets/Showcase/Tests/PlayMode` | `Showcase.Tests.PlayMode` | Scene smoke tests. |
@@ -38,6 +38,7 @@ and self-explanatory.
 - **Lifetimes are deliberate.** Root = Singleton services that survive scene loads; building
   scope = Scoped model; view-model = Transient (the view disposes it). Explain any new lifetime
   choice in the README table.
+- **Project-wide services are registered in one place:** `ProjectInstaller`, in the root scope on the `ProjectLifetimeScope` prefab (kept across scene loads; the UI canvas is its child). Scene and building scopes register only what is scene- or building-local.
 - **Installers split `InstallServices` from entry points** so `CompositionTests` can build
   containers without the player loop.
 - **Cheats** are registered by container-built entry points and compiled out of release builds.

@@ -98,7 +98,7 @@ flowchart TB
         R4["DebugCommandRegistry · Singleton (dev only)"]
         R5["GlobalCheats · entry point (dev only)"]
         R6["DebugMenu · component on new GameObject (dev only)"]
-        R7["IUiService → UiService, UiCatalog, UiGatedInput · Singleton<br/>UiRoot canvas prefab, DontDestroyOnLoad"]
+        R7["IUiService → UiService, UiCatalog, UiGatedInput · Singleton<br/>UiRoot canvas is a child of the root prefab"]
     end
 
     subgraph Scene["DemoSceneScope (scene, parent = root)"]
@@ -130,7 +130,7 @@ flowchart TB
 | Lifetime | Used for | Why |
 | --- | --- | --- |
 | **Singleton** (root) | `Wallet`, input, `DebugCommandRegistry` | One per app session; the player's coins and the cheat registry must outlive scene loads. |
-| **Singleton** (root) | `IUiService`, `UiGatedInput` | Any manager, in any scope or scene, injects `IUiService` and opens its UI through it. The canvas is a prefab the root scope instantiates once and keeps across loads, so screens and overlays are not tied to a scene; a scene that sets the root screen removes it on dispose. |
+| **Singleton** (root) | `IUiService`, `UiGatedInput` | Any manager, in any scope or scene, injects `IUiService` and opens its UI through it. The canvas is a child of the root scope prefab, so it is kept across loads with it, and screens and overlays are not tied to a scene; a scene that sets the root screen removes it on dispose. |
 | **Singleton** (scene scope) | `ProductionStatistics`, `BuildingDirectory` | A Singleton registered in a child scope is one instance for that scope and its children: one statistics model and one tap directory per scene, shared by every building scope. |
 | **Instance** | `CameraRigConfig`, `ProductionBuildingConfig`, `UiCatalog` | ScriptableObject assets authored by designers; the container hands out the asset, never a copy. Each building scope registers its own config, so the same installer serves every building. |
 | **Scoped** (building) | `ProductionBuilding`, `BuildingUiController` | Exactly one per building scope, shared by its ticker, cheats, view-models and UI controller, and isolated from other buildings. |

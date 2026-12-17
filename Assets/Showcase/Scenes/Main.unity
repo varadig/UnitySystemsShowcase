@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &504203035
+--- !u!1 &73834439
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,45 +127,39 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 504203037}
-  - component: {fileID: 504203036}
+  - component: {fileID: 73834441}
+  - component: {fileID: 73834440}
   m_Layer: 0
-  m_Name: DemoSceneScope
+  m_Name: Board
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &504203036
+--- !u!114 &73834440
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 504203035}
+  m_GameObject: {fileID: 73834439}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f4840124d86047848800b0d4de952b3e, type: 3}
+  m_Script: {fileID: 11500000, guid: eab06934516f38b469ddfb3a749cb993, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Showcase.Demo::Showcase.Demo.DemoSceneScope
-  parentReference:
-    TypeName: 
-  autoRun: 1
-  autoInjectGameObjects: []
-  board: {fileID: 1449405973}
-  panZoomCamera: {fileID: 1381879868}
-  buildings:
-  - config: {fileID: 11400000, guid: 2fb5676a5f4fc864fa34e98bbe6c4534, type: 2}
-    tile: {x: 5, y: 5}
-  - config: {fileID: 11400000, guid: 54c19a3fcbb4e374abb5568889b45193, type: 2}
-    tile: {x: 8, y: 3}
---- !u!4 &504203037
+  m_EditorClassIdentifier: Showcase.Demo::Showcase.Demo.IsometricBoard
+  columns: 12
+  rows: 12
+  tileSize: {x: 1, y: 0.5}
+  lightTile: {r: 0.55, g: 0.75, b: 0.45, a: 1}
+  darkTile: {r: 0.48, g: 0.68, b: 0.4, a: 1}
+--- !u!4 &73834441
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 504203035}
+  m_GameObject: {fileID: 73834439}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -174,7 +168,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1381879867
+--- !u!1 &1580084644
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -182,9 +176,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1381879870}
-  - component: {fileID: 1381879869}
-  - component: {fileID: 1381879868}
+  - component: {fileID: 1580084647}
+  - component: {fileID: 1580084646}
+  - component: {fileID: 1580084645}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -192,25 +186,25 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1381879868
+--- !u!114 &1580084645
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1381879867}
+  m_GameObject: {fileID: 1580084644}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b077602ea1f3d604a96ea36d19b38aee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Showcase.CameraControl::Showcase.CameraControl.PanZoomCamera
---- !u!20 &1381879869
+--- !u!20 &1580084646
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1381879867}
+  m_GameObject: {fileID: 1580084644}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
@@ -255,13 +249,13 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!4 &1381879870
+--- !u!4 &1580084647
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1381879867}
+  m_GameObject: {fileID: 1580084644}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 1.25, y: 2.3, z: -10}
@@ -270,7 +264,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1449405972
+--- !u!1 &1793249540
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -278,39 +272,45 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1449405974}
-  - component: {fileID: 1449405973}
+  - component: {fileID: 1793249542}
+  - component: {fileID: 1793249541}
   m_Layer: 0
-  m_Name: Board
+  m_Name: DemoSceneScope
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1449405973
+--- !u!114 &1793249541
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1449405972}
+  m_GameObject: {fileID: 1793249540}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: eab06934516f38b469ddfb3a749cb993, type: 3}
+  m_Script: {fileID: 11500000, guid: f4840124d86047848800b0d4de952b3e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Showcase.Demo::Showcase.Demo.IsometricBoard
-  columns: 12
-  rows: 12
-  tileSize: {x: 1, y: 0.5}
-  lightTile: {r: 0.55, g: 0.75, b: 0.45, a: 1}
-  darkTile: {r: 0.48, g: 0.68, b: 0.4, a: 1}
---- !u!4 &1449405974
+  m_EditorClassIdentifier: Showcase.Demo::Showcase.Demo.DemoSceneScope
+  parentReference:
+    TypeName: 
+  autoRun: 1
+  autoInjectGameObjects: []
+  board: {fileID: 73834440}
+  panZoomCamera: {fileID: 1580084645}
+  buildings:
+  - config: {fileID: 11400000, guid: 2fb5676a5f4fc864fa34e98bbe6c4534, type: 2}
+    tile: {x: 5, y: 5}
+  - config: {fileID: 11400000, guid: 54c19a3fcbb4e374abb5568889b45193, type: 2}
+    tile: {x: 8, y: 3}
+--- !u!4 &1793249542
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1449405972}
+  m_GameObject: {fileID: 1793249540}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -323,6 +323,6 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1381879870}
-  - {fileID: 1449405974}
-  - {fileID: 504203037}
+  - {fileID: 1580084647}
+  - {fileID: 73834441}
+  - {fileID: 1793249542}
