@@ -17,6 +17,9 @@ namespace Showcase.CameraControl
 
         public PanZoomController Controller => _controller;
 
+        public Vector2 ScreenToWorld(Vector2 screenPoint) =>
+            CameraMath.ScreenToWorld(screenPoint, transform.position, _camera.orthographicSize, new Vector2(Screen.width, Screen.height));
+
         public void Initialize(CameraRigConfig config, IPointerInput input, Rect worldBounds)
         {
             _camera = GetComponent<Camera>();
