@@ -41,7 +41,7 @@ and self-explanatory.
 - **Cheats** are registered by container-built entry points and compiled out of release builds.
   Hotkeys must not clash (the registry throws).
 - **The scene, configs and root scope prefab are generated** by `DemoSceneBuilder`. Change the
-  builder and re-run it instead of editing `Demo.unity` by hand.
+  builder and re-run it instead of editing `Main.unity` by hand.
 - **Code style:** English, namespaces `Showcase.*`, `_camelCase` private fields, comments only
   for a non-obvious *why*. No AI attribution in commits, code or PRs.
 - **Commits:** small and logical, imperative subject line, pushed to `main`.

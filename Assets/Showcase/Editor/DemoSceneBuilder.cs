@@ -19,7 +19,7 @@ namespace Showcase.Editor
     public static class DemoSceneBuilder
     {
         private const string ConfigFolder = "Assets/Showcase/Config";
-        private const string ScenePath = "Assets/Showcase/Scenes/Demo.unity";
+        private const string ScenePath = "Assets/Showcase/Scenes/Main.unity";
         private const string RootScopePrefabPath = "Assets/Showcase/Prefabs/ProjectLifetimeScope.prefab";
         private const string VContainerSettingsPath = "Assets/Showcase/Config/VContainerSettings.asset";
 

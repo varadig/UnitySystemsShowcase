@@ -111,7 +111,7 @@ in the `BuildingDirectory`).
   `FloatingText` effects; sorting order derives from tile depth so nearer buildings draw on top.
 - UI: `WalletView` (top), `BuildingHudButton` per building (bottom bar), `BuildingPanelView`
   popups (start hidden) managed by `UiPopups`.
-- `DemoSceneBuilder` generates `Demo.unity`, the config assets, the root scope prefab and
+- `DemoSceneBuilder` generates `Main.unity`, the config assets, the root scope prefab and
   `VContainerSettings`, and registers the scene in build settings.
 - `ReadmeScreenshot` enters Play mode, drives a known state through cheats, renders
   `docs/screenshot.png` (board) and `docs/screenshot-panel.png` (popup open) at 1080x1920 and exits.

@@ -36,7 +36,7 @@ namespace Showcase.Editor
         {
             // Entering Play mode reloads the domain, so the request has to survive in SessionState.
             SessionState.SetBool(PendingKey, true);
-            EditorSceneManager.OpenScene("Assets/Showcase/Scenes/Demo.unity");
+            EditorSceneManager.OpenScene("Assets/Showcase/Scenes/Main.unity");
             EditorApplication.EnterPlaymode();
         }
 

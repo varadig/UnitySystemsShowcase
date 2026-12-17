@@ -25,7 +25,7 @@ namespace Showcase.Tests
         [UnitySetUp]
         public IEnumerator LoadScene()
         {
-            yield return SceneManager.LoadSceneAsync("Demo", LoadSceneMode.Single);
+            yield return SceneManager.LoadSceneAsync("Main", LoadSceneMode.Single);
             // Building scopes are created by an IStartable, and their own entry points start a frame later.
             yield return null;
             yield return null;

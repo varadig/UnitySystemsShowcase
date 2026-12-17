@@ -6,7 +6,7 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Showcase/Scenes/Demo.unity
+    path: Assets/Showcase/Scenes/Main.unity
     guid: d594fc50e404d354f88504fe557ac227
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0
