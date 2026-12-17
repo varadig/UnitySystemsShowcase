@@ -130,5 +130,49 @@ namespace Showcase.Tests
             Assert.That(viewModel.UpgradeLabel.Value, Is.EqualTo("Max level"));
             Assert.That(viewModel.Storage.Value, Does.EndWith("1 / 6"));
         }
+
+        [Test]
+        public void Signals_FireForProduceCollectAndUpgrade()
+        {
+            var wallet = new Wallet(10);
+            var building = new ProductionBuilding(_config, wallet);
+            var produced = 0;
+            var collected = 0;
+            var upgradedTo = -1;
+            building.Produced.Subscribe(units => produced += units);
+            building.Collected.Subscribe(coins => collected += coins);
+            building.Upgraded.Subscribe(level => upgradedTo = level);
+
+            building.Tick(1f);
+            Assert.That(produced, Is.Zero, "no batch finished yet");
+            building.Tick(100f);
+            Assert.That(produced, Is.EqualTo(3), "one event for several batches, capped at storage");
+
+            building.Collect();
+            Assert.That(collected, Is.EqualTo(9));
+
+            building.TryUpgrade();
+            Assert.That(upgradedTo, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ViewModel_ExposesHudAndVisualState()
+        {
+            var building = new ProductionBuilding(_config, new Wallet());
+            using var viewModel = new ProductionBuildingViewModel(building);
+            string popup = null;
+            viewModel.Produced.Subscribe(text => popup = text);
+
+            Assert.That(viewModel.Badge.Value, Is.EqualTo("0/3"));
+            Assert.That(viewModel.IsFull.Value, Is.False);
+
+            building.Tick(2f);
+            Assert.That(popup, Is.EqualTo("+1 Bread"));
+
+            building.Tick(100f);
+            Assert.That(viewModel.Badge.Value, Is.EqualTo("FULL"));
+            Assert.That(viewModel.IsFull.Value, Is.True);
+            Assert.That(viewModel.LevelNumber.Value, Is.EqualTo(1));
+        }
     }
 }
