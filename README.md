@@ -8,7 +8,10 @@ with deliberate lifetime scopes tying it all together.
 My production code from shipped titles is under NDA, so this repository is an original,
 self-contained sample written to show the same patterns in a form you can read in about ten minutes.
 
-![Demo scene](docs/screenshot.png)
+<p>
+  <img src="docs/screenshot.png" alt="Board with animated buildings and the HUD" width="45%">
+  <img src="docs/screenshot-panel.png" alt="Building panel opened as a popup" width="45%">
+</p>
 
 > **GIF placeholder** – a short capture of panning, pinch-zooming and the debug menu goes here
 > (`docs/demo.gif`).
@@ -17,12 +20,12 @@ self-contained sample written to show the same patterns in a form you can read i
 
 | System | What it shows | Key files |
 | --- | --- | --- |
-| **Pan / zoom camera** | Drag-pan with inertia, pinch zoom, mouse-wheel zoom towards the cursor, drag threshold so taps stay taps, bounds clamping that never lets the view leave the board, input ignored when a gesture starts on UI. All gesture logic is a pure C# state machine fed by an input abstraction, so it is unit-tested without a scene. | [`PanZoomController`](Assets/Showcase/Scripts/CameraControl/PanZoomController.cs), [`CameraMath`](Assets/Showcase/Scripts/CameraControl/CameraMath.cs), [`PanZoomCamera`](Assets/Showcase/Scripts/CameraControl/PanZoomCamera.cs) |
-| **Reactive UI binding (MVVM)** | `Observable<T>` / `IReadOnlyObservable<T>`, derived values (`Select`, `CombineWith`), `Command` with an observable *can execute* flag, and typed uGUI binding extensions. Views have no `Update`, no string lookups and no game logic; every binding is an `IDisposable` collected in a `DisposeBag`, so re-binding or destroying a view never leaks subscriptions. | [`Observable`](Assets/Showcase/Scripts/Binding/Observable.cs), [`UGuiBindings`](Assets/Showcase/Scripts/Binding.UGUI/UGuiBindings.cs), [`ProductionBuildingViewModel`](Assets/Showcase/Scripts/Production/ProductionBuildingViewModel.cs), [`BuildingPanelView`](Assets/Showcase/Scripts/Demo/BuildingPanelView.cs) |
+| **Pan / zoom camera** | Drag-pan with inertia, pinch zoom, mouse-wheel zoom towards the cursor, drag threshold so taps stay taps, bounds clamping that never lets the view leave the board, input ignored when a gesture starts on UI, and tap recognition that never fires during a pan. All gesture logic is a pure C# state machine fed by an input abstraction, so it is unit-tested without a scene. | [`PanZoomController`](Assets/Showcase/Scripts/CameraControl/PanZoomController.cs), [`CameraMath`](Assets/Showcase/Scripts/CameraControl/CameraMath.cs), [`PanZoomCamera`](Assets/Showcase/Scripts/CameraControl/PanZoomCamera.cs), [`TapDetector`](Assets/Showcase/Scripts/CameraControl/TapDetector.cs) |
+| **Reactive UI binding (MVVM)** | `Observable<T>` / `IReadOnlyObservable<T>`, derived values (`Select`, `CombineWith`), `Command` with an observable *can execute* flag, `Signal<T>` for one-shot events (a batch was produced, coins were collected), and typed uGUI binding extensions. Views have no `Update`, no string lookups and no game logic; every binding is an `IDisposable` collected in a `DisposeBag`, so re-binding or destroying a view never leaks subscriptions. | [`Observable`](Assets/Showcase/Scripts/Binding/Observable.cs), [`UGuiBindings`](Assets/Showcase/Scripts/Binding.UGUI/UGuiBindings.cs), [`ProductionBuildingViewModel`](Assets/Showcase/Scripts/Production/ProductionBuildingViewModel.cs), [`BuildingPanelView`](Assets/Showcase/Scripts/Demo/BuildingPanelView.cs) |
 | **ScriptableObject feature config** | A timed production building (cycle time, output, storage, upgrade cost per level) tuned entirely in a `ProductionBuildingConfig` asset. A validator catches broken data, and a custom inspector shows errors plus derived balance numbers (units/min, coins/min, time to fill, time to afford the next level) so designers see the effect of a change without pressing Play. | [`ProductionBuildingConfig`](Assets/Showcase/Scripts/Production/ProductionBuildingConfig.cs), [`ProductionConfigValidator`](Assets/Showcase/Scripts/Production/ProductionConfigValidator.cs), [`ProductionBuildingConfigEditor`](Assets/Showcase/Editor/ProductionBuildingConfigEditor.cs) |
 | **Debug / cheat menu** | Attribute-based commands (`[DebugCommand("Economy/Add 100 coins", KeyCode.F2)]`) discovered by reflection on instance or static methods, plus explicit registration. Duplicate paths and hotkey clashes fail loudly at registration. Everything is compiled out of release builds: the runtime code sits behind `#if DEVELOPMENT_BUILD \|\| UNITY_EDITOR`, and the attribute is `[Conditional]`, so its usages are stripped too. | [`DebugCommandRegistry`](Assets/Showcase/Scripts/DebugTools/DebugCommandRegistry.cs), [`DebugCommandAttribute`](Assets/Showcase/Scripts/DebugTools/DebugCommandAttribute.cs), [`DebugMenu`](Assets/Showcase/Scripts/DebugTools/DebugMenu.cs), [`GlobalCheats`](Assets/Showcase/Scripts/Demo/Cheats/GlobalCheats.cs), [`BuildingCheats`](Assets/Showcase/Scripts/Demo/Cheats/BuildingCheats.cs) |
 | **Dependency injection (VContainer)** | A root `LifetimeScope` for project-wide services, a scene scope, and one child scope per building, each with deliberate Singleton / Scoped / Transient lifetimes. ScriptableObject configs are registered as instances, simulation runs from `ITickable` entry points instead of `MonoBehaviour.Update`, view-models are injected into views, and cheat commands are registered by container-built entry points. See [Dependency injection & scopes](#dependency-injection--scopes). | [`ProjectLifetimeScope`](Assets/Showcase/Scripts/Demo/Scopes/ProjectLifetimeScope.cs), [`DemoSceneScope`](Assets/Showcase/Scripts/Demo/Scopes/DemoSceneScope.cs), [`BuildingScopeInstaller`](Assets/Showcase/Scripts/Demo/Scopes/BuildingScopeInstaller.cs), [`DemoSceneStartup`](Assets/Showcase/Scripts/Demo/EntryPoints/DemoSceneStartup.cs) |
-| **Demo scene** | An isometric board generated at runtime (no art assets), two production buildings (Bakery and Mill) sharing one wallet, a coin HUD and the debug menu. The scene, configs and root scope prefab are generated by [`DemoSceneBuilder`](Assets/Showcase/Editor/DemoSceneBuilder.cs), so they are reproducible and reviewable as code. | `Assets/Showcase/Scenes/Demo.unity` |
+| **Demo scene** | An isometric board generated at runtime (no art assets) with two animated production buildings (Bakery and Mill) sharing one wallet. Buildings bob while working, bounce and show floating `+1 Bread` text when a batch is done, show a progress bar, a `!` bubble when full, `+coins` on collect and grow taller on upgrade. The UI is a slim HUD (coins, one button per building with a live storage badge); a building's detail panel opens as a popup from the HUD or by tapping the building, so the board stays visible. The scene, configs and root scope prefab are generated by [`DemoSceneBuilder`](Assets/Showcase/Editor/DemoSceneBuilder.cs), so they are reproducible and reviewable as code. | `Assets/Showcase/Scenes/Demo.unity` |
 
 ## Architecture
 
@@ -64,12 +67,12 @@ sequenceDiagram
     participant Clock as ProductionTicker (ITickable)
     participant Model as ProductionBuilding
     participant VM as ProductionBuildingViewModel
-    participant View as BuildingPanelView
+    participant View as Panel / HUD button / Building visual
 
     Clock->>Model: Tick(deltaTime)
-    Model-->>VM: Stored / Progress observables change
-    VM-->>View: derived Storage text, Collect.CanExecute
-    View->>View: label.text, fillAmount, button.interactable
+    Model-->>VM: Stored / Progress observables change, Produced signal fires
+    VM-->>View: Storage text, Badge, IsFull, Collect.CanExecute, "+1 Bread"
+    View->>View: label.text, fillAmount, interactable, bounce + floating text
     Note over View: Click -> Command.TryExecute -> Model.Collect -> Wallet.Coins -> HUD
 ```
 
@@ -94,7 +97,9 @@ flowchart TB
     subgraph Scene["DemoSceneScope (scene, parent = root)"]
         direction LR
         S1["IsometricBoard, PanZoomCamera, WalletView<br/>scene components, injected"]
-        S2["DemoSceneStartup · IStartable<br/>board → camera → building scopes"]
+        S2["UiPopups, BuildingDirectory · Singleton per scene"]
+        S3["DemoSceneStartup · IStartable<br/>board → camera → building scopes"]
+        S4["BoardTapRouter · ITickable<br/>tap → building popup"]
     end
 
     subgraph Bakery["Bakery scope (child, created at runtime)"]
@@ -104,7 +109,7 @@ flowchart TB
         B3["ProductionBuildingViewModel · Transient"]
         B4["ProductionTicker · ITickable"]
         B5["BuildingCheats · IStartable + IDisposable"]
-        B6["BuildingPanelView · injected"]
+        B6["Panel, HUD button, board visual<br/>three views, three view-models"]
     end
 
     Mill["Mill scope (child)<br/>same installer, different config"]
@@ -117,17 +122,21 @@ flowchart TB
 | Lifetime | Used for | Why |
 | --- | --- | --- |
 | **Singleton** (root) | `Wallet`, input, `DebugCommandRegistry` | One per app session; the player's coins and the cheat registry must outlive scene loads. |
+| **Singleton** (scene scope) | `UiPopups`, `BuildingDirectory` | A Singleton registered in a child scope is one instance for that scope and its children: one popup controller and one tap directory per scene, shared by every building scope. |
 | **Instance** | `CameraRigConfig`, `ProductionBuildingConfig` | ScriptableObject assets authored by designers; the container hands out the asset, never a copy. Each building scope registers its own config, so the same installer serves every building. |
 | **Scoped** (building) | `ProductionBuilding` | Exactly one per building scope, shared by its ticker, cheats and view-model, and isolated from other buildings. |
-| **Transient** | `ProductionBuildingViewModel` | Each view gets its own view-model and owns its disposal (VContainer does not track transient disposables), so several views of one building never share subscriptions. |
+| **Transient** | `ProductionBuildingViewModel` | Each building has three views (popup panel, HUD button, board visual). Each gets its own view-model and owns its disposal (VContainer does not track transient disposables), so views never share subscriptions. |
 
 How the pieces use it:
 
 - **Entry points instead of `Update`.** `ProductionTicker` is an `ITickable` driven by
   VContainer's player loop; `DemoSceneStartup` is an `IStartable` that runs the scene start-up
   in an explicit order rather than relying on `Start()` ordering between MonoBehaviours.
-- **Views receive their view-model.** `BuildingPanelView` and `WalletView` have an `[Inject]`
-  method; the scene never calls `Bind` by hand.
+- **Views receive their view-model.** `BuildingPanelView`, `BuildingHudButton`,
+  `BuildingVisualView` and `WalletView` have an `[Inject]` method; the scene never calls `Bind` by hand.
+- **Taps go through the container too.** `BoardTapRouter` turns a `TapDetector` tap into a world
+  point, asks the scene's `BuildingDirectory` which building is there (each building's visual
+  registers itself and unregisters on destroy) and toggles its popup through `UiPopups`.
 - **Child scopes per feature instance.** `DemoSceneStartup` calls
   `CreateChild(new BuildingScopeInstaller(config, panel))` for each building slot. Destroying the
   scene disposes every child scope, which unregisters that building's cheats automatically.
@@ -145,7 +154,8 @@ How the pieces use it:
 
 1. Open the folder with **Unity 6000.3.10f1** (any Unity 6 version should work).
 2. Open `Assets/Showcase/Scenes/Demo.unity` and press Play.
-3. Drag to pan, scroll or pinch to zoom, press <kbd>`</kbd> or <kbd>F1</kbd> (three-finger tap on a device) for the debug menu.
+3. Tap a building or its HUD button to open its panel; tap empty board or **X** to close it.
+   Drag to pan, scroll or pinch to zoom, press <kbd>`</kbd> or <kbd>F1</kbd> (three-finger tap on a device) for the debug menu.
    Hotkeys: <kbd>F2</kbd> add coins, <kbd>F5</kbd> 10x speed; per-building cheats (finish cycle, fill storage, free upgrade) are in the menu.
 4. Select `Assets/Showcase/Config/BakeryConfig.asset` or `MillConfig.asset` and change the levels. The inspector
    validates the data and previews the balance.
@@ -156,11 +166,12 @@ dependency-free. Swapping to the Input System only means implementing
 
 ### Tests
 
-43 tests: 40 EditMode tests for the pure logic (binding, camera math and gestures, config
-validation, production rules, view-model, debug command registry) and the DI composition
-(lifetimes of the installers), plus 3 PlayMode smoke tests that load the real scene and check the
-scope hierarchy, that the wallet is a project singleton, and that config, model, view-model,
-views and cheats are wired together.
+54 tests: 49 EditMode tests for the pure logic (binding and signals, camera math, gestures and
+taps, config validation, production rules and events, view-model, popups and tap directory,
+debug command registry) and the DI composition (lifetimes of the installers), plus 5 PlayMode
+smoke tests that load the real scene and check the scope hierarchy, the shared wallet, that
+panels start hidden and open one at a time from the HUD, that building visuals are on the board
+and resolve to their popup, and that cheats drive the UI.
 
 Run them from **Window > General > Test Runner**, or headless:
 
@@ -182,10 +193,11 @@ Run them from **Window > General > Test Runner**, or headless:
 & "C:\Program Files\Unity\Hub\Editor\6000.3.10f1\Editor\Unity.exe" -batchmode -projectPath . -executeMethod Showcase.Editor.ReadmeScreenshot.Capture
 ```
 
-The screenshot tool enters Play mode (the scopes only build at runtime) and exits the editor itself,
+The screenshot tool enters Play mode (the scopes only build at runtime), drives a known state through
+the debug commands, writes `docs/screenshot.png` and `docs/screenshot-panel.png`, and exits the editor itself,
 so it runs without `-quit` and without `-nographics`.
 
-Both are also under **Tools > Showcase** in the editor.
+Both are also under **Tools > Showcase** in the editor. Unity Hub must be running for batch mode (licensing), and the project must not be open in another editor.
 
 ## Design notes
 
@@ -194,6 +206,8 @@ Both are also under **Tools > Showcase** in the editor.
   makes the EditMode tests possible and cheap.
 - **Read-only observables at the boundary.** Models own `Observable<T>` and expose
   `IReadOnlyObservable<T>`, so views cannot write state by accident.
+- **State vs. events.** Observables carry state (storage, progress); `Signal<T>` carries one-shot
+  events (produced, collected, upgraded) that drive effects and are never replayed to late subscribers.
 - **Equality-gated notifications.** Setting an equal value is a no-op, so derived values and UI
   are only touched when something actually changed.
 - **Frame-rate independent inertia.** Camera velocity decays exponentially (`v * e^(-k*dt)`),

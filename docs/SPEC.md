@@ -17,17 +17,21 @@ so the audience is hiring managers and senior engineers who will spend about ten
 
 ## 2. Demo experience
 
-A portrait mobile-style screen with an isometric 12x12 board, two production buildings
-(Bakery, Mill), a coin counter at the top and two building panels at the bottom.
+A portrait mobile-style screen with an isometric 12x12 board and two animated production
+buildings (Bakery, Mill). The UI is a slim HUD so the board stays visible: a coin counter at the
+top, and at the bottom one button per building with a live storage badge (`3/5`, or an orange
+`FULL`). A building's detail panel opens as a popup above the HUD; at most one is open at a time.
 
 | Action | Result |
 | --- | --- |
 | Drag (mouse or one finger) | Camera pans; on release it keeps gliding and slows down (inertia). |
 | Mouse wheel / pinch | Zooms towards the cursor or pinch centre, within min/max limits. |
 | Gesture started on a UI panel | Camera ignores it. |
-| Time passes | Each building fills its progress bar and produces goods into storage until full. |
-| **Collect** | Stored goods become coins (`units × coinsPerUnit`); storage empties. |
-| **Upgrade (N c)** | Spends coins, moves to the next level (faster, more output, more storage). Disabled when unaffordable or at max level. |
+| Tap a building / its HUD button | Opens its panel (tapping it again closes it; another building switches). |
+| Tap empty board / **X** | Closes the open panel. |
+| Time passes | Each building bobs while working and fills the progress bar above it. When a batch completes it bounces and a `+N Product` text floats up. When storage is full it stops, the bar is replaced by a bobbing `!` bubble and the HUD badge turns orange. |
+| **Collect** | Stored goods become coins (`units × coinsPerUnit`); storage empties; `+N c` floats up from the building. |
+| **Upgrade (N c)** | Spends coins, moves to the next level (faster, more output, more storage); the building grows taller with a bounce and `Level N!`. Disabled when unaffordable or at max level. |
 | <kbd>`</kbd> / <kbd>F1</kbd> / three-finger tap | Toggles the debug menu (dev builds and editor only). |
 | <kbd>F2</kbd> / <kbd>F5</kbd> | Add 100 coins / toggle 10x game speed. |
 
@@ -45,6 +49,8 @@ A portrait mobile-style screen with an isometric 12x12 board, two production bui
 - After every tick: ortho size clamped to `[min, min(max, size that fits the bounds)]`, position
   clamped so the view stays inside the padded board bounds (centred if the view is larger),
   velocity zeroed on any clamped axis.
+- `TapDetector`: one pointer pressed and released within the drag threshold and 0.4 s, not over
+  UI, not part of a pinch. Shares the threshold with the camera, so a press is a tap or a pan, never both.
 - Tuning lives in the `CameraRigConfig` ScriptableObject (`PanZoomSettings`), live-editable in Play mode.
 
 ### 3.2 Reactive UI binding (`Showcase.Binding`, `Showcase.Binding.UGUI`)
@@ -54,6 +60,7 @@ A portrait mobile-style screen with an isometric 12x12 board, two production bui
 - `IReadOnlyObservable<T>` is what models expose and views consume.
 - `Select` and `CombineWith` create `DerivedObservable<T>`s that own their upstream subscriptions.
 - `Command` = action + observable `CanExecute`; `TryExecute` refuses when disabled.
+- `Signal<T>` / `ISignal<T>`: one-shot events with disposable subscriptions and `Select`; no replay.
 - `DisposeBag` collects subscriptions; `BindableView<TViewModel>` releases them on re-bind and destroy.
 - uGUI bindings: text, formatted text, image fill, colour, active state, interactable, button-to-command.
 
@@ -68,7 +75,10 @@ A portrait mobile-style screen with an isometric 12x12 board, two production bui
   to afford the next level.
 - Runtime model `ProductionBuilding`: `Tick` accumulates time, completes as many cycles as fit,
   stops at capacity (progress 0 while full); `Collect`, `TryUpgrade`, `CompleteCurrentCycle`.
-- `ProductionBuildingViewModel` exposes display-ready strings, progress and two commands.
+  Signals: `Produced(units)` once per tick that added goods, `Collected(coins)`, `Upgraded(levelIndex)`.
+- `ProductionBuildingViewModel` exposes display-ready strings (title, rate, storage, badge,
+  upgrade label), `Progress`, `IsFull`, `LevelNumber`, formatted signals (`+1 Bread`, `+10 c`,
+  level) and two commands.
 
 ### 3.4 Debug / cheat tooling (`Showcase.DebugTools`)
 
@@ -85,19 +95,26 @@ A portrait mobile-style screen with an isometric 12x12 board, two production bui
 | Scope | Created by | Registrations |
 | --- | --- | --- |
 | `ProjectLifetimeScope` (root) | `VContainerSettings` preloaded asset, `DontDestroyOnLoad` | `Wallet` (Singleton, starting coins), `IPointerInput` (Singleton), `CameraRigConfig` (instance); dev: `DebugCommandRegistry` (Singleton), `GlobalCheats` (entry point), `DebugMenu` (component on new GameObject) |
-| `DemoSceneScope` | scene object | board, camera, wallet view (components); `DemoSceneStartup` (`IStartable`) |
-| Building scope ×N | `DemoSceneStartup` via `CreateChild(BuildingScopeInstaller)` | config (instance), `ProductionBuilding` (Scoped), `ProductionBuildingViewModel` (Transient), `ProductionTicker` (`ITickable`), panel view (component); dev: `BuildingCheats` |
+| `DemoSceneScope` | scene object | board, camera, wallet view (components); `UiPopups`, `BuildingDirectory` (Singleton per scene); `DemoSceneStartup` (`IStartable`), `BoardTapRouter` (`ITickable`) |
+| Building scope ×N | `DemoSceneStartup` via `CreateChild(BuildingScopeInstaller)` | config (instance), `ProductionBuilding` (Scoped), `ProductionBuildingViewModel` (Transient, one per view), `ProductionTicker` (`ITickable`), popup panel, HUD button and board visual (components); dev: `BuildingCheats` |
 
 Start-up order (inside `DemoSceneStartup.Start`): validate configs → build board → initialize
-camera with config, input and board bounds → for each `BuildingSlot`: place marker, create child scope.
+camera with config, input and board bounds → for each `BuildingSlot`: create the board visual,
+create the child scope (which injects the panel, HUD button and visual, and registers the visual
+in the `BuildingDirectory`).
 
 ### 3.6 Demo composition and tooling
 
-- `IsometricBoard` generates diamond tiles and building markers procedurally (no art assets).
+- `IsometricBoard` generates diamond tiles procedurally (no art assets).
+- `BuildingVisualView` draws each building as a stack of diamond slices (solid block, lighter
+  roof) whose height grows with level, plus a world-space progress bar, a `!` bubble and
+  `FloatingText` effects; sorting order derives from tile depth so nearer buildings draw on top.
+- UI: `WalletView` (top), `BuildingHudButton` per building (bottom bar), `BuildingPanelView`
+  popups (start hidden) managed by `UiPopups`.
 - `DemoSceneBuilder` generates `Demo.unity`, the config assets, the root scope prefab and
   `VContainerSettings`, and registers the scene in build settings.
 - `ReadmeScreenshot` enters Play mode, drives a known state through cheats, renders
-  `docs/screenshot.png` at 1080x1920 and exits.
+  `docs/screenshot.png` (board) and `docs/screenshot-panel.png` (popup open) at 1080x1920 and exits.
 
 ## 4. Default balance
 
@@ -116,8 +133,10 @@ stop speed 0.05, drag threshold 8 px, bounds padding 1.
 
 - One asmdef per system; dependencies point inward (Demo → systems → Binding).
 - No VContainer outside the composition layer; no static mutable state in runtime systems.
-- Tests: EditMode for binding, camera math and gestures, validation, production, view-model,
-  debug registry and DI composition; PlayMode for scope hierarchy, shared wallet and UI/cheat wiring.
+- Tests: EditMode for binding and signals, camera math, gestures and taps, validation,
+  production and its events, view-model, popups and tap directory, debug registry and DI
+  composition; PlayMode for scope hierarchy, shared wallet, HUD/popup behaviour, building
+  visuals and UI/cheat wiring.
 - Batch-mode test runs must pass before pushing.
 - README covers each system, architecture and scope diagrams, run/test instructions and an
   AI-assistance note.
