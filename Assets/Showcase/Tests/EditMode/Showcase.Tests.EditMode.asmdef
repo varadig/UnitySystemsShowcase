@@ -7,6 +7,7 @@
         "Showcase.Binding",
         "Showcase.CameraControl",
         "Showcase.Production",
+        "Showcase.UI",
         "Showcase.DebugTools",
         "Showcase.Demo",
         "VContainer"
