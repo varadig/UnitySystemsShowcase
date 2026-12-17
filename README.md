@@ -98,13 +98,15 @@ flowchart TB
         R4["DebugCommandRegistry · Singleton (dev only)"]
         R5["GlobalCheats · entry point (dev only)"]
         R6["DebugMenu · component on new GameObject (dev only)"]
+        R7["IUiService → UiService, UiCatalog, UiGatedInput · Singleton<br/>UiRoot canvas prefab, DontDestroyOnLoad"]
     end
 
     subgraph Scene["DemoSceneScope (scene, parent = root)"]
         direction LR
         S1["IsometricBoard, PanZoomCamera, WalletView<br/>scene components, injected"]
-        S2["UiService, UiCatalog, UiGatedInput,<br/>ProductionStatistics, BuildingDirectory<br/>Singleton per scene"]
-        S3["DemoSceneStartup · IStartable<br/>board → camera → building scopes → HUD"]
+        S2["ProductionStatistics, BuildingDirectory<br/>Singleton per scene"]
+        S3["DemoSceneStartup · IStartable<br/>board → camera → building scopes"]
+        S5["HudPresenter · IStartable<br/>opens the HUD through IUiService"]
         S4["BoardTapRouter · ITickable<br/>tap → building panel"]
     end
 
@@ -128,7 +130,8 @@ flowchart TB
 | Lifetime | Used for | Why |
 | --- | --- | --- |
 | **Singleton** (root) | `Wallet`, input, `DebugCommandRegistry` | One per app session; the player's coins and the cheat registry must outlive scene loads. |
-| **Singleton** (scene scope) | `UiService`, `UiGatedInput`, `ProductionStatistics`, `BuildingDirectory` | A Singleton registered in a child scope is one instance for that scope and its children: one UI service (its layers live in the scene), one statistics model and one tap directory per scene, shared by every building scope. |
+| **Singleton** (root) | `IUiService`, `UiGatedInput` | Any manager, in any scope or scene, injects `IUiService` and opens its UI through it. The canvas is a prefab the root scope instantiates once and keeps across loads, so screens and overlays are not tied to a scene; a scene that sets the root screen removes it on dispose. |
+| **Singleton** (scene scope) | `ProductionStatistics`, `BuildingDirectory` | A Singleton registered in a child scope is one instance for that scope and its children: one statistics model and one tap directory per scene, shared by every building scope. |
 | **Instance** | `CameraRigConfig`, `ProductionBuildingConfig`, `UiCatalog` | ScriptableObject assets authored by designers; the container hands out the asset, never a copy. Each building scope registers its own config, so the same installer serves every building. |
 | **Scoped** (building) | `ProductionBuilding`, `BuildingUiController` | Exactly one per building scope, shared by its ticker, cheats, view-models and UI controller, and isolated from other buildings. |
 | **Transient** | `ProductionBuildingViewModel` | Each building has four views (panel overlay, HUD button, floating status, board visual). Each gets its own view-model, and whoever shows the view owns its disposal (VContainer does not track transient disposables; the UI disposes it when the view closes), so views never share subscriptions. |
@@ -212,8 +215,9 @@ Both are also under **Tools > Showcase** in the editor. Unity Hub must be runnin
 
 ## Dynamic UI system
 
-Game code asks for UI by view-model (`ui.Overlays.Push(viewModel, options)`), never by prefab or
-path. The [`UiCatalog`](Assets/Showcase/Scripts/UI/UiCatalog.cs) asset maps each view-model type to
+Game code injects `IUiService` and asks for UI by view-model (`ui.Overlays.Push(viewModel, options)`),
+never by prefab or path. A new manager follows the pattern of `HudPresenter`: an entry point that
+receives the service and opens its views; nothing central has to change. The [`UiCatalog`](Assets/Showcase/Scripts/UI/UiCatalog.cs) asset maps each view-model type to
 a prefab and an element type; its validator and custom inspector flag missing prefabs, duplicate
 entries and prefabs without a matching `BindableView<T>`.
 

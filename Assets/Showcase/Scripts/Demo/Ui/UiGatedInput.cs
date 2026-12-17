@@ -10,9 +10,9 @@ namespace Showcase.Demo
     public sealed class UiGatedInput : IPointerInput
     {
         private readonly IPointerInput _inner;
-        private readonly UiService _ui;
+        private readonly IUiService _ui;
 
-        public UiGatedInput(IPointerInput inner, UiService ui)
+        public UiGatedInput(IPointerInput inner, IUiService ui)
         {
             _inner = inner;
             _ui = ui;

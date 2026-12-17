@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Showcase.CameraControl;
-using Showcase.UI;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
@@ -16,8 +15,6 @@ namespace Showcase.Demo
     {
         [SerializeField] private IsometricBoard board;
         [SerializeField] private PanZoomCamera panZoomCamera;
-        [SerializeField] private UiRoot uiRoot;
-        [SerializeField] private UiCatalog uiCatalog;
         [SerializeField] private List<BuildingSlot> buildings = new List<BuildingSlot>();
 
         protected override void Configure(IContainerBuilder builder)
@@ -28,10 +25,12 @@ namespace Showcase.Demo
             builder.RegisterComponent(panZoomCamera);
 
             // Singleton inside a child scope means one per scene, shared with every building scope.
-            new UiInstaller(uiCatalog, uiRoot).Install(builder);
             builder.Register<BuildingDirectory>(Lifetime.Singleton);
+            builder.Register<ProductionStatistics>(Lifetime.Singleton);
 
+            // Order matters: the HUD lists the buildings the startup creates.
             builder.RegisterEntryPoint<DemoSceneStartup>();
+            builder.RegisterEntryPoint<HudPresenter>();
             builder.RegisterEntryPoint<BoardTapRouter>();
         }
     }

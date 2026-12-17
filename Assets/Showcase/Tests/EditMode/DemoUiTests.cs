@@ -24,6 +24,7 @@ namespace Showcase.Tests
             public FakeEntry(Rect area) => _area = area;
             public bool Contains(Vector2 worldPoint) => _area.Contains(worldPoint);
             public void Tap() => Taps++;
+            public BuildingButtonViewModel CreateHudButton() => null;
         }
 
         [Test]
@@ -61,7 +62,7 @@ namespace Showcase.Tests
         }
 
         [Test]
-        public void UiInstaller_RegistersTheServiceAsSingletonAndTheCatalogAsInstance()
+        public void UiInstaller_RegistersTheInterfaceAsSingletonAndTheCatalogAsInstance()
         {
             var rootObject = new GameObject("UiRoot", typeof(Canvas), typeof(UiRoot));
             var catalog = UiCatalog.CreateRuntime();
@@ -72,8 +73,8 @@ namespace Showcase.Tests
             using var container = builder.Build();
             try
             {
-                var service = container.Resolve<UiService>();
-                Assert.That(service, Is.SameAs(container.Resolve<UiService>()));
+                var service = container.Resolve<IUiService>();
+                Assert.That(service, Is.SameAs(container.Resolve<IUiService>()));
                 Assert.That(container.Resolve<UiCatalog>(), Is.SameAs(catalog));
                 Assert.That(container.Resolve<UiGatedInput>(), Is.Not.Null);
                 Assert.That(service.BlocksWorldInput, Is.False);

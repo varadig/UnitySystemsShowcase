@@ -10,7 +10,7 @@ namespace Showcase.UI
     /// with a protected root, and an <see cref="Overlays"/> stack with modal and close options.
     /// Container-agnostic: views are created through <see cref="IUiViewFactory"/>.
     /// </summary>
-    public sealed class UiService : IDisposable
+    public sealed class UiService : IUiService, IDisposable
     {
         private readonly UiRoot _root;
         private readonly IUiViewFactory _factory;
@@ -36,6 +36,12 @@ namespace Showcase.UI
 
             _root.Updated += OnUpdate;
             _root.LateUpdated += Floating.Reposition;
+        }
+
+        public Camera WorldCamera
+        {
+            get => _root.WorldCamera;
+            set => _root.WorldCamera = value;
         }
 
         public UiFloating Floating { get; }
@@ -66,7 +72,7 @@ namespace Showcase.UI
             _root.Updated -= OnUpdate;
             _root.LateUpdated -= Floating.Reposition;
             Overlays.Clear();
-            Screens.Clear();
+            Screens.Reset();
             Floating.Clear();
         }
 

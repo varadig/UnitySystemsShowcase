@@ -52,7 +52,7 @@ namespace Showcase.Demo
         }
 
         [Inject]
-        public void Construct(ProductionBuildingViewModel viewModel, BuildingUiController ui, BuildingDirectory directory, UiService uiService)
+        public void Construct(ProductionBuildingViewModel viewModel, BuildingUiController ui, BuildingDirectory directory, IUiService uiService)
         {
             _ui = ui;
             _directoryEntry = directory.Add(this);
@@ -65,6 +65,8 @@ namespace Showcase.Demo
         }
 
         public void Tap() => _ui.TogglePanel();
+
+        public BuildingButtonViewModel CreateHudButton() => _ui.CreateHudButton();
 
         public bool Contains(Vector2 worldPoint)
         {

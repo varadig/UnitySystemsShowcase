@@ -95,8 +95,8 @@ top, and at the bottom one button per building with a live storage badge (`3/5`,
 
 | Scope | Created by | Registrations |
 | --- | --- | --- |
-| `ProjectLifetimeScope` (root) | `VContainerSettings` preloaded asset, `DontDestroyOnLoad` | `Wallet` (Singleton, starting coins), `IPointerInput` (Singleton), `CameraRigConfig` (instance); dev: `DebugCommandRegistry` (Singleton), `GlobalCheats` (entry point), `DebugMenu` (component on new GameObject) |
-| `DemoSceneScope` | scene object | board, camera, `UiRoot` (components); `UiCatalog` (instance); `UiService`, `UiGatedInput`, `ProductionStatistics`, `BuildingDirectory` (Singleton per scene); `DemoSceneStartup` (`IStartable`), `BoardTapRouter` (`ITickable`) |
+| `ProjectLifetimeScope` (root) | `VContainerSettings` preloaded asset, `DontDestroyOnLoad` | `Wallet` (Singleton, starting coins), `IPointerInput` (Singleton), `CameraRigConfig` (instance); `IUiService` → `UiService` (Singleton), `UiGatedInput` (Singleton), `UiCatalog` (instance), `UiRoot` canvas prefab (kept across loads); dev: `DebugCommandRegistry` (Singleton), `GlobalCheats` (entry point), `DebugMenu` (component on new GameObject) |
+| `DemoSceneScope` | scene object | board, camera (components); `ProductionStatistics`, `BuildingDirectory` (Singleton per scene); `DemoSceneStartup`, `HudPresenter` (`IStartable`, in this order), `BoardTapRouter` (`ITickable`) |
 | Building scope ×N | `DemoSceneStartup` via `CreateChild(BuildingScopeInstaller)` | config (instance), `ProductionBuilding` (Scoped), `BuildingUiController` (Scoped), `ProductionBuildingViewModel` (Transient, one per view), `ProductionTicker` (`ITickable`), board visual (component); dev: `BuildingCheats` |
 
 Start-up order (inside `DemoSceneStartup.Start`): validate configs → build board → initialize
@@ -161,6 +161,7 @@ Where the text below left room, the implementation reads it as follows:
 - **Pop timing.** The stack changes and `Closed` fires immediately; the view is destroyed (and an owned view-model disposed) after the hide animation. Animations are a fade plus scale, per element via `animate` on the options, and `UiService.TransitionSeconds` sets the length.
 - **Input lock.** While a view animates, a full-screen blocker swallows pointer input and Back / click handling is skipped. Programmatic `Push` / `Pop` are never refused; duplicate pushes of the same view-model are the guard against double taps.
 - **Duplicate push.** A second push of a view-model that is already open brings it to the top; `allowDuplicate` on the options opens another copy.
+- **Scope.** The UI service lives in the root scope as `IUiService`, together with its canvas prefab, so any manager can inject it. The scene sets `WorldCamera` and removes its root screen on dispose (`Screens.Reset`). Views are created by the root container and can inject root services only.
 - **Root screen.** `Screens.SetRoot` is called once; `Replace` refuses to replace the root.
 - **Catalog.** Entries store the view-model type as `"Namespace.Type, Assembly"` text; lookup is by the static type passed to `Push` / `Show`.
 - **Floating placement.** Zoom scaling is relative to the orthographic size when the element was shown. Positions go through the canvas camera, so the UI works in overlay and camera canvases.

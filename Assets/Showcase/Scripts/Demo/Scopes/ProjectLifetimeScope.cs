@@ -1,4 +1,5 @@
 using Showcase.CameraControl;
+using Showcase.UI;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
@@ -16,10 +17,13 @@ namespace Showcase.Demo
     {
         [SerializeField] private CameraRigConfig cameraConfig;
         [SerializeField, Min(0)] private int startingCoins = 10;
+        [SerializeField] private UiCatalog uiCatalog;
+        [SerializeField] private UiRoot uiRootPrefab;
 
         protected override void Configure(IContainerBuilder builder)
         {
             new ProjectInstaller(cameraConfig, startingCoins).Install(builder);
+            new UiInstaller(uiCatalog, uiRootPrefab, instantiate: true).Install(builder);
 
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
             builder.RegisterComponentOnNewGameObject<DebugMenu>(Lifetime.Singleton, nameof(DebugMenu)).DontDestroyOnLoad();

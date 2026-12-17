@@ -95,7 +95,11 @@ namespace Showcase.UI
                 _stack[i].Apply(states[i]);
         }
 
-        internal void Clear()
+        /// <summary>
+        /// Removes every screen including the root, without animation. The scene that set the root
+        /// calls this when it unloads, because the UI service outlives scenes.
+        /// </summary>
+        public void Reset()
         {
             foreach (var element in _stack)
             {
@@ -103,6 +107,9 @@ namespace Showcase.UI
                 if (element.Root != null)
                     UnityEngine.Object.Destroy(element.Root);
             }
+
+            _stack.Clear();
+            _ui.Refresh();
         }
 
         private UiElement Find(object viewModel)

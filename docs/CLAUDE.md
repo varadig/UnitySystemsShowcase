@@ -30,7 +30,7 @@ and self-explanatory.
   `[Inject]`, no statics/singletons.
 - **Logic lives in plain C# classes** driven by `Tick(deltaTime)`; MonoBehaviours only adapt.
   New logic gets EditMode tests.
-- **UI is created from the catalog.** Ask `UiService` for floating, screen or overlay UI by view-model; never place panels in the scene or reference prefabs from game code. New UI = view-model + `BindableView` + prefab in `DemoSceneBuilder` + catalog entry.
+- **UI is created from the catalog.** Inject `IUiService` (root scope) and ask it for floating, screen or overlay UI by view-model; never place panels in the scene or reference prefabs from game code. New UI = view-model + `BindableView` + prefab in `DemoSceneBuilder` + catalog entry.
 - **Views have no game logic.** They bind to view-model observables and signals through
   `UGuiBindings` and put every subscription into the `DisposeBag`. Data never flows through
   `Update`; only pure animation (bounce, bob, floating text) may use it.

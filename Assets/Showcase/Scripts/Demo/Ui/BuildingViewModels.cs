@@ -11,9 +11,9 @@ namespace Showcase.Demo
     {
         private readonly ProductionBuildingViewModel _production;
         private readonly ProductionBuilding _building;
-        private readonly UiService _ui;
+        private readonly IUiService _ui;
 
-        public BuildingPanelViewModel(ProductionBuildingViewModel production, ProductionBuilding building, UiService ui, Action close)
+        public BuildingPanelViewModel(ProductionBuildingViewModel production, ProductionBuilding building, IUiService ui, Action close)
         {
             _production = production;
             _building = building;

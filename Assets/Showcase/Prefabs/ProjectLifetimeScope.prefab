@@ -50,3 +50,5 @@ MonoBehaviour:
   autoInjectGameObjects: []
   cameraConfig: {fileID: 11400000, guid: 2ff8cbba7acfa214b990ad91c69d3c98, type: 2}
   startingCoins: 10
+  uiCatalog: {fileID: 11400000, guid: 5633e444cf32ce8469713f0038ed3f14, type: 2}
+  uiRootPrefab: {fileID: 3820141426347970941, guid: 6359ff2ca1e829e4a85f72631c86913c, type: 3}

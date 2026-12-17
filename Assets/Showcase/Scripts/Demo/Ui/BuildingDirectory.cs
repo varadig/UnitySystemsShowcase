@@ -16,11 +16,17 @@ namespace Showcase.Demo
             bool Contains(Vector2 worldPoint);
             /// <summary>The building was tapped on the board.</summary>
             void Tap();
+
+            /// <summary>A HUD shortcut view-model for this building; the caller owns it.</summary>
+            BuildingButtonViewModel CreateHudButton();
         }
 
         private readonly List<IEntry> _entries = new List<IEntry>();
 
         public int Count => _entries.Count;
+
+        /// <summary>In the order they were added.</summary>
+        public IReadOnlyList<IEntry> Entries => _entries;
 
         public IDisposable Add(IEntry entry)
         {

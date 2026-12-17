@@ -12,10 +12,10 @@ namespace Showcase.Demo
     {
         private readonly ProductionBuilding _building;
         private readonly IObjectResolver _resolver;
-        private readonly UiService _ui;
+        private readonly IUiService _ui;
         private OverlayHandle _panel;
 
-        public BuildingUiController(ProductionBuilding building, IObjectResolver resolver, UiService ui)
+        public BuildingUiController(ProductionBuilding building, IObjectResolver resolver, IUiService ui)
         {
             _building = building;
             _resolver = resolver;

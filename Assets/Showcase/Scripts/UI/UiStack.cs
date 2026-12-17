@@ -20,6 +20,8 @@ namespace Showcase.UI
         public T this[int index] => _items[index];
         public T Top => _items.Count > 0 ? _items[_items.Count - 1] : null;
         public T Root => _protectRoot && _items.Count > 0 ? _items[0] : null;
+        public void Clear() => _items.Clear();
+
         public bool Contains(T item) => _items.Contains(item);
 
         /// <returns>True if the item was added, false if an existing one was moved to the top.</returns>

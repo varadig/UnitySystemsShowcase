@@ -13,11 +13,10 @@ namespace Showcase.UI
     [RequireComponent(typeof(Canvas))]
     public sealed class UiRoot : MonoBehaviour
     {
-        [SerializeField] private Camera worldCamera;
-
         private GameObject _inputBlocker;
 
-        public Camera WorldCamera => worldCamera;
+        /// <summary>Set by the current scene; null (or destroyed) hides floating UI.</summary>
+        public Camera WorldCamera { get; set; }
 
         /// <summary>The camera that renders the canvas, or null for a screen-space overlay canvas.</summary>
         public Camera UiCamera

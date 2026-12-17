@@ -39,7 +39,9 @@ namespace Showcase.Editor
             var bakeryConfig = LoadOrCreate<ProductionBuildingConfig>($"{ConfigFolder}/BakeryConfig.asset");
             var millConfig = LoadOrCreate<ProductionBuildingConfig>($"{ConfigFolder}/MillConfig.asset", ConfigureMill);
             var cameraConfig = LoadOrCreate<CameraRigConfig>($"{ConfigFolder}/CameraRigConfig.asset");
-            CreateRootScope(cameraConfig);
+            var catalog = CreateUiCatalog();
+            var uiRootPrefab = CreateUiRootPrefab();
+            CreateRootScope(cameraConfig, catalog, uiRootPrefab);
 
             var cameraObject = new GameObject("Main Camera", typeof(Camera), typeof(PanZoomCamera));
             cameraObject.tag = "MainCamera";
@@ -52,19 +54,10 @@ namespace Showcase.Editor
 
             var board = new GameObject("Board", typeof(IsometricBoard)).GetComponent<IsometricBoard>();
 
-            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-
-            var catalog = CreateUiCatalog();
-            var canvas = CreateCanvas();
-            var uiRoot = canvas.gameObject.AddComponent<UiRoot>();
-            SetField(uiRoot, "worldCamera", camera);
-
             var sceneScope = new GameObject("DemoSceneScope", typeof(DemoSceneScope)).GetComponent<DemoSceneScope>();
             var serialized = new SerializedObject(sceneScope);
             serialized.FindProperty("board").objectReferenceValue = board;
             serialized.FindProperty("panZoomCamera").objectReferenceValue = cameraObject.GetComponent<PanZoomCamera>();
-            serialized.FindProperty("uiRoot").objectReferenceValue = uiRoot;
-            serialized.FindProperty("uiCatalog").objectReferenceValue = catalog;
             var buildings = serialized.FindProperty("buildings");
             buildings.arraySize = 2;
             SetSlot(buildings.GetArrayElementAtIndex(0), bakeryConfig, new Vector2Int(5, 5));
@@ -119,6 +112,20 @@ namespace Showcase.Editor
             return catalog;
         }
 
+        /// <summary>The canvas and event system the root scope instantiates once and keeps across scene loads.</summary>
+        private static UiRoot CreateUiRootPrefab()
+        {
+            var canvas = CreateCanvas();
+            canvas.name = "UiRoot";
+            canvas.gameObject.AddComponent<UiRoot>();
+            var eventSystem = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+            eventSystem.transform.SetParent(canvas, false);
+
+            var prefab = PrefabUtility.SaveAsPrefabAsset(canvas.gameObject, $"{UiPrefabFolder}/UiRoot.prefab");
+            Object.DestroyImmediate(canvas.gameObject);
+            return prefab.GetComponent<UiRoot>();
+        }
+
         private static GameObject SavePrefab(RectTransform root, string name)
         {
             var prefab = PrefabUtility.SaveAsPrefabAsset(root.gameObject, $"{UiPrefabFolder}/{name}.prefab");
@@ -137,11 +144,13 @@ namespace Showcase.Editor
         /// Creates the root LifetimeScope prefab and registers it through a preloaded
         /// VContainerSettings asset, which is how VContainer finds the project-wide parent scope.
         /// </summary>
-        private static void CreateRootScope(CameraRigConfig cameraConfig)
+        private static void CreateRootScope(CameraRigConfig cameraConfig, UiCatalog catalog, UiRoot uiRootPrefab)
         {
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(RootScopePrefabPath));
             var temp = new GameObject("ProjectLifetimeScope", typeof(ProjectLifetimeScope));
             SetField(temp.GetComponent<ProjectLifetimeScope>(), "cameraConfig", cameraConfig);
+            SetField(temp.GetComponent<ProjectLifetimeScope>(), "uiCatalog", catalog);
+            SetField(temp.GetComponent<ProjectLifetimeScope>(), "uiRootPrefab", uiRootPrefab);
             var prefab = PrefabUtility.SaveAsPrefabAsset(temp, RootScopePrefabPath);
             Object.DestroyImmediate(temp);
 
