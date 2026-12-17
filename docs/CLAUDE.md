@@ -1,0 +1,80 @@
+# CLAUDE.md – UnitySystemsShowcase
+
+Guidance for AI coding agents working in this repository. The product spec is in [SPEC.md](SPEC.md).
+
+## What this repo is
+
+A public portfolio sample (Unity 6000.3.10f1, C#) that a hiring manager should be able to read in
+about ten minutes. Readability beats feature count. Every change must keep the code small, clean
+and self-explanatory.
+
+## Layout
+
+| Path | Assembly | Notes |
+| --- | --- | --- |
+| `Assets/Showcase/Scripts/Binding` | `Showcase.Binding` | Pure C#, `noEngineReferences: true`. Never add `UnityEngine` here. |
+| `Assets/Showcase/Scripts/Binding.UGUI` | `Showcase.Binding.UGUI` | uGUI adapters, `BindableView<T>`. |
+| `Assets/Showcase/Scripts/CameraControl` | `Showcase.CameraControl` | `CameraMath`, `PanZoomController` (pure), `PanZoomCamera` (thin MonoBehaviour). |
+| `Assets/Showcase/Scripts/Production` | `Showcase.Production` | Config SO, validator, `Wallet`, `ProductionBuilding`, view-model. |
+| `Assets/Showcase/Scripts/DebugTools` | `Showcase.DebugTools` | Registry, attribute, IMGUI menu. Dev-only code behind `#if DEVELOPMENT_BUILD \|\| UNITY_EDITOR`. |
+| `Assets/Showcase/Scripts/Demo` | `Showcase.Demo` | Composition layer: VContainer scopes, installers, entry points, views, cheats, board. |
+| `Assets/Showcase/Editor` | `Showcase.Editor` | Config inspector, `DemoSceneBuilder`, `ReadmeScreenshot`. |
+| `Assets/Showcase/Tests/EditMode` | `Showcase.Tests.EditMode` | Pure logic + composition tests. |
+| `Assets/Showcase/Tests/PlayMode` | `Showcase.Tests.PlayMode` | Scene smoke tests. |
+
+## Rules
+
+- **Only `Showcase.Demo` (and Editor/tests) may reference VContainer.** Models, camera, binding
+  and debug tools stay container-agnostic: constructor parameters or `Initialize(...)`, no
+  `[Inject]`, no statics/singletons.
+- **Logic lives in plain C# classes** driven by `Tick(deltaTime)`; MonoBehaviours only adapt.
+  New logic gets EditMode tests.
+- **Views have no game logic and no `Update`.** They bind to view-model observables through
+  `UGuiBindings` and put every subscription into the `DisposeBag`.
+- **Lifetimes are deliberate.** Root = Singleton services that survive scene loads; building
+  scope = Scoped model; view-model = Transient (the view disposes it). Explain any new lifetime
+  choice in the README table.
+- **Installers split `InstallServices` from entry points** so `CompositionTests` can build
+  containers without the player loop.
+- **Cheats** are registered by container-built entry points and compiled out of release builds.
+  Hotkeys must not clash (the registry throws).
+- **The scene, configs and root scope prefab are generated** by `DemoSceneBuilder`. Change the
+  builder and re-run it instead of editing `Demo.unity` by hand.
+- **Code style:** English, namespaces `Showcase.*`, `_camelCase` private fields, comments only
+  for a non-obvious *why*. No AI attribution in commits, code or PRs.
+- **Commits:** small and logical, imperative subject line, pushed to `main`.
+
+## Commands
+
+Unity Hub must be running, otherwise batch mode fails with "No valid Unity Editor license found".
+
+```powershell
+$unity = "C:\Program Files\Unity\Hub\Editor\6000.3.10f1\Editor\Unity.exe"
+```
+
+```powershell
+& $unity -batchmode -nographics -projectPath . -runTests -testPlatform EditMode -testResults TestResults-EditMode.xml
+```
+
+```powershell
+& $unity -batchmode -nographics -projectPath . -runTests -testPlatform PlayMode -testResults TestResults-PlayMode.xml
+```
+
+```powershell
+& $unity -batchmode -nographics -quit -projectPath . -executeMethod Showcase.Editor.DemoSceneBuilder.Build
+```
+
+```powershell
+& $unity -batchmode -projectPath . -executeMethod Showcase.Editor.ReadmeScreenshot.Capture
+```
+
+The screenshot tool enters Play mode and exits the editor itself: no `-quit`, no `-nographics`.
+The editor log contains an internal `SearchDatabase` `ArgumentOutOfRangeException` on startup; it
+is harmless.
+
+## Definition of done
+
+1. EditMode and PlayMode suites pass in batch mode (currently 40 + 3).
+2. No new compiler warnings from `Showcase.*` assemblies.
+3. If the scene or UI changed: scene rebuilt, screenshot regenerated.
+4. README updated when a system, lifetime, hotkey or test count changes.
