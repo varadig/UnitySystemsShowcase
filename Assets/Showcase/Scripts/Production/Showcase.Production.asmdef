@@ -1,0 +1,16 @@
+{
+    "name": "Showcase.Production",
+    "rootNamespace": "Showcase.Production",
+    "references": [
+        "Showcase.Binding"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
