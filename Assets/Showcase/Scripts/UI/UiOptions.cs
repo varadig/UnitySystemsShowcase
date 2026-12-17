@@ -22,6 +22,7 @@ namespace Showcase.UI
 
         /// <summary>A second push of the same view-model opens another copy instead of bringing the first to the top.</summary>
         public bool allowDuplicate;
+        public bool animate = true;
     }
 
     public sealed class OverlayOptions
@@ -40,6 +41,7 @@ namespace Showcase.UI
         public bool closeOnContentClick;
         public Color backdropColor = new Color(0f, 0f, 0f, 0.6f);
         public bool allowDuplicate;
+        public bool animate = true;
     }
 
     public sealed class FloatingOptions
