@@ -5,6 +5,8 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "Showcase.Binding",
+        "Showcase.Binding.UGUI",
+        "Unity.ugui",
         "Showcase.CameraControl",
         "Showcase.Production",
         "Showcase.UI",
