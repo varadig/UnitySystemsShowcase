@@ -1,0 +1,17 @@
+{
+    "name": "Showcase.Binding.UGUI",
+    "rootNamespace": "Showcase.Binding.UGUI",
+    "references": [
+        "Showcase.Binding",
+        "Unity.ugui"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
